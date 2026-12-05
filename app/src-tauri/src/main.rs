@@ -161,7 +161,7 @@ fn layout() -> Option<Layout> {
     let dir = exe.parent()?.to_path_buf();
     let candidates = [dir.clone(), dir.join("../lib/Wusim"), dir.join("../lib/wusim")];
     let base = candidates.into_iter().find(|p| p.join("current.json").is_file())?;
-    let base = base.canonicalize().unwrap_or(base);
+    let base = plain_path(base.canonicalize().unwrap_or(base));
     let appimage = std::env::var_os("APPIMAGE").is_some();
     let portable = !appimage && (base.join("portable").is_file() || dir.join("portable").is_file());
     let edition = if appimage {
@@ -177,6 +177,15 @@ fn layout() -> Option<Layout> {
         data = user_data_dir();
     }
     Some(Layout { base, data, edition, exe })
+}
+
+/// Windows 上 canonicalize 会变成 \\?\D:\... 这种写法，Java 认不了，去掉前缀
+fn plain_path(p: PathBuf) -> PathBuf {
+    let s = p.to_string_lossy().to_string();
+    match s.strip_prefix(r"\\?\") {
+        Some(rest) if !rest.starts_with("UNC\\") => PathBuf::from(rest),
+        _ => p,
+    }
 }
 
 fn user_data_dir() -> PathBuf {

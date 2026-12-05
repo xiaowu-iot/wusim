@@ -149,7 +149,11 @@ jobs:
 
       - name: 编译外壳和安装包
         working-directory: app
-        run: npx tauri build --bundles deb,appimage
+        run: |
+          # 精简 JRE 里的 .so 依赖 lib/server/libjvm.so，linuxdeploy 要能找到它
+          rt=$(ls -d "$GITHUB_WORKSPACE"/build/out/pkg/runtime/*/ | head -1)
+          export LD_LIBRARY_PATH="${rt}lib/server:${rt}lib:${LD_LIBRARY_PATH:-}"
+          npx tauri build --bundles deb,appimage --verbose
 
       - name: 整理产物
         run: |
