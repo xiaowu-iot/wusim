@@ -62,11 +62,9 @@ public final class UpdateService {
     public UpdateService(CoreOptions opt, Consumer<Map<String, ?>> push) {
         this.opt = opt;
         this.push = push;
-        if (portableWritable()) {
-            Thread t = new Thread(this::cleanup, "update-cleanup");
-            t.setDaemon(true);
-            t.start();
-        }
+        Thread t = new Thread(this::cleanup, "update-cleanup");
+        t.setDaemon(true);
+        t.start();
     }
 
     public static String platform() {
@@ -280,10 +278,37 @@ public final class UpdateService {
         return (ObjectNode) Core.JSON.readTree(f.toFile());
     }
 
-    /** 删掉不再用的旧版本目录和改了名的旧外壳 */
+    /** 启动 10 秒后清理：旧的 AppCDS 归档（所有版本类型）；免安装版再清旧版本目录和改了名的旧外壳 */
     private void cleanup() {
         try {
             Thread.sleep(10_000);
+        } catch (InterruptedException e) {
+            return;
+        }
+        cleanupCds();
+        if (portableWritable()) {
+            cleanupVersions();
+        }
+    }
+
+    /** 外壳按「core-内核版本-JRE版本.jsa」在数据目录生成归档，每个版本 20 MB 左右，只留当前这一个 */
+    private void cleanupCds() {
+        Path dir = opt.dataDir.resolve("cds");
+        String keep = "core-" + Core.VERSION + "-" + System.getProperty("java.version") + ".jsa";
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir, "core-*.jsa")) {
+            for (Path p : ds) {
+                if (!p.getFileName().toString().equals(keep)) {
+                    Files.deleteIfExists(p);
+                    Core.log("清理旧的 AppCDS 归档 " + p.getFileName());
+                }
+            }
+        } catch (IOException e) {
+            // 目录不存在或删不掉，下次再清
+        }
+    }
+
+    private void cleanupVersions() {
+        try {
             Path base = opt.baseDir;
             ObjectNode cur = readCurrent(base);
             for (String kind : List.of("app", "runtime")) {
