@@ -1,0 +1,185 @@
+# M0 技术验证：Windows / Linux 各打一遍安装包和免安装版，并做冒烟测试
+name: m0
+
+on:
+  push:
+    branches: [m0]
+  workflow_dispatch:
+
+concurrency:
+  group: m0-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - name: 安装协议库
+        run: |
+          git clone --depth 1 https://github.com/xiaowu-iot/iot-protocols.git "$RUNNER_TEMP/iot-protocols"
+          mvn -B -q -f "$RUNNER_TEMP/iot-protocols/pom.xml" install -DskipTests
+
+      - name: 打包内核、前端、精简 JRE
+        run: bash build/package.sh core
+
+      - name: 编译外壳和安装包
+        working-directory: app
+        run: npx tauri build --bundles nsis
+
+      - name: 组装免安装版
+        run: |
+          bash build/package.sh portable app/src-tauri/target/release/wusim.exe
+          cp app/src-tauri/target/release/bundle/nsis/*.exe build/out/dist/
+          ls -la build/out/dist
+
+      - name: 冒烟：免安装版窗口模式
+        shell: pwsh
+        run: |
+          $ver = (Get-Content build/out/pkg/current.json | ConvertFrom-Json).app
+          $dir = Join-Path $env:RUNNER_TEMP 'portable'
+          Expand-Archive "build/out/dist/Wusim-$ver-windows-x86_64-portable.zip" -DestinationPath $dir -Force
+          $exe = Join-Path $dir 'Wusim/Wusim.exe'
+          $log = Join-Path $dir 'Wusim/data/logs/core.log'
+          foreach ($round in 1, 2) {
+            if (Test-Path $log) { Remove-Item $log }
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            Start-Process $exe
+            $ok = $false
+            while ($sw.Elapsed.TotalSeconds -lt 90) {
+              if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'UI_CONNECTED shell=tauri' -Quiet)) { $ok = $true; break }
+              Start-Sleep -Milliseconds 200
+            }
+            Write-Host "第 $round 次：界面就绪用时 $([int]$sw.Elapsed.TotalMilliseconds) ms，成功=$ok"
+            Get-Content $log -ErrorAction SilentlyContinue | Select-String '已就绪|UI_CONNECTED' | ForEach-Object { Write-Host $_ }
+            # 不带 /F：发关闭消息，外壳会请内核正常退出（AppCDS 归档在这时写出）
+            taskkill /IM Wusim.exe | Out-Null
+            Start-Sleep -Seconds 5
+            Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+            Get-Process Wusim -ErrorAction SilentlyContinue | Stop-Process -Force
+            if (-not $ok) {
+              Get-Content (Join-Path $dir 'Wusim/data/logs/shell.log') -ErrorAction SilentlyContinue
+              Get-Content $log -ErrorAction SilentlyContinue
+              throw '窗口模式冒烟失败'
+            }
+          }
+          Write-Host 'AppCDS 归档：'
+          Get-ChildItem (Join-Path $dir 'Wusim/data/cds') -ErrorAction SilentlyContinue | Format-Table Name, Length
+          Write-Host '外壳日志：'
+          Get-Content (Join-Path $dir 'Wusim/data/logs/shell.log')
+
+      - name: 冒烟：安装包静默安装
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem build/out/dist/*-setup.exe | Select-Object -First 1
+          $target = Join-Path $env:RUNNER_TEMP 'installed'
+          Start-Process $setup.FullName -ArgumentList '/S', "/D=$target" -Wait
+          Get-ChildItem $target -Recurse -Depth 2 | Select-Object -First 60 | ForEach-Object { $_.FullName.Substring($target.Length) }
+          if (-not (Test-Path (Join-Path $target 'current.json'))) { throw '安装目录里没有 current.json' }
+          $cur = Get-Content (Join-Path $target 'current.json') | ConvertFrom-Json
+          if (-not (Test-Path (Join-Path $target "runtime/$($cur.runtime)/bin/java.exe"))) { throw '安装目录里的 JRE 结构不对' }
+          if (-not (Test-Path (Join-Path $target "app/$($cur.app)/wusim-core.jar"))) { throw '安装目录里的内核结构不对' }
+          Write-Host '安装包目录结构正确'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wusim-windows
+          path: build/out/dist/
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 系统依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev xvfb
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - name: 安装协议库
+        run: |
+          git clone --depth 1 https://github.com/xiaowu-iot/iot-protocols.git "$RUNNER_TEMP/iot-protocols"
+          mvn -B -q -f "$RUNNER_TEMP/iot-protocols/pom.xml" install -DskipTests
+
+      - name: 打包内核、前端、精简 JRE
+        run: bash build/package.sh core
+
+      - name: 编译外壳和安装包
+        working-directory: app
+        run: npx tauri build --bundles deb,appimage
+
+      - name: 整理产物
+        run: |
+          bash build/package.sh portable app/src-tauri/target/release/wusim
+          cp app/src-tauri/target/release/bundle/deb/*.deb app/src-tauri/target/release/bundle/appimage/*.AppImage build/out/dist/
+          ls -la build/out/dist
+          echo '== deb 内容（前 40 行）'
+          dpkg -c build/out/dist/*.deb | head -40
+
+      - name: 冒烟：AppImage 窗口模式（xvfb）
+        continue-on-error: true
+        run: |
+          app=$(ls build/out/dist/*.AppImage | head -1)
+          chmod +x "$app"
+          rm -rf ~/.local/share/wusim
+          start=$(date +%s%3N)
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a "$app" &
+          ok=0
+          for i in $(seq 1 450); do
+            if grep -q 'UI_CONNECTED shell=tauri' ~/.local/share/wusim/logs/core.log 2>/dev/null; then ok=1; break; fi
+            sleep 0.2
+          done
+          echo "界面就绪用时 $(( $(date +%s%3N) - start )) ms，成功=$ok"
+          cat ~/.local/share/wusim/logs/shell.log 2>/dev/null || true
+          grep -E '已就绪|UI_CONNECTED' ~/.local/share/wusim/logs/core.log 2>/dev/null || true
+          pkill -f wusim || true
+          [ "$ok" = 1 ]
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wusim-linux
+          path: build/out/dist/
+          if-no-files-found: error

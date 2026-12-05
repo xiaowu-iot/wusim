@@ -1,0 +1,46 @@
+{
+  "brandBy": "小物学长出品",
+  "m0": "M0 技术验证版",
+  "core": {
+    "title": "内核",
+    "version": "版本",
+    "edition": "版本类型",
+    "shell": "界面",
+    "java": "Java",
+    "os": "系统",
+    "startup": "内核启动",
+    "uiLoad": "界面就绪",
+    "heap": "内存",
+    "ws": "实时连接",
+    "online": "已连接",
+    "offline": "已断开，正在重连",
+    "editions": { "portable": "免安装版", "installer": "安装版", "appimage": "AppImage", "dev": "开发" },
+    "shells": { "tauri": "窗口（WebView）", "browser": "系统浏览器", "none": "无" }
+  },
+  "packet": {
+    "title": "报文",
+    "desc": "由内核调用协议库生成和解析，验证界面 ↔ 内核 ↔ 协议库这条链路。",
+    "build": "生成 0x0200 位置报文",
+    "parse": "解析",
+    "fields": "字段",
+    "problems": "问题"
+  },
+  "update": {
+    "title": "更新",
+    "check": "检查更新",
+    "checking": "正在检查…",
+    "latest": "已是最新版本（{v}）",
+    "found": "发现新版本 {v}",
+    "install": "下载并安装",
+    "manual": "这个版本不能在软件里自动安装，请到下载页手动下载",
+    "restart": "重启生效",
+    "stage": {
+      "download": "正在下载 {c}",
+      "verify": "正在校验签名 {c}",
+      "install": "正在安装 {c}",
+      "ready": "已安装，重启后生效",
+      "error": "更新失败：{m}"
+    }
+  },
+  "links": { "site": "官网", "learn": "学习站" }
+}

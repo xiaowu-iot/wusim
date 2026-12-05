@@ -1,0 +1,168 @@
+package io.github.xiaowuiot.wusim.core.http;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import io.github.xiaowuiot.protocol.codec.inspect.Frame;
+import io.github.xiaowuiot.protocol.codec.inspect.ProtocolInspector;
+import io.github.xiaowuiot.protocol.codec.inspect.ProtocolInspectors;
+import io.github.xiaowuiot.wusim.core.Core;
+import io.github.xiaowuiot.wusim.core.CoreOptions;
+import io.github.xiaowuiot.wusim.core.WusimCore;
+import io.github.xiaowuiot.wusim.core.update.UpdateService;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * M0 的接口：内核状态、报文构造和解析（直接用协议库的解析器）、检查和安装更新、重启。
+ */
+final class ApiRoutes {
+
+    record Result(int status, String body) {
+        static Result ok(Object o) {
+            try {
+                return new Result(200, Core.JSON.writeValueAsString(o));
+            } catch (Exception e) {
+                return error(500, e.getMessage());
+            }
+        }
+
+        static Result error(int status, String msg) {
+            try {
+                return new Result(status, Core.JSON.writeValueAsString(Map.of("error", msg == null ? "" : msg)));
+            } catch (Exception e) {
+                return new Result(status, "{\"error\":\"\"}");
+            }
+        }
+    }
+
+    static final class ApiException extends RuntimeException {
+        final int status;
+
+        ApiException(int status, String msg) {
+            super(msg);
+            this.status = status;
+        }
+    }
+
+    private final CoreOptions opt;
+    private final CoreServer server;
+    private final UpdateService updates;
+    private final ProtocolInspectors inspectors = ProtocolInspectors.load();
+    private final Instant started = Instant.now();
+
+    ApiRoutes(CoreOptions opt, CoreServer server, UpdateService updates) {
+        this.opt = opt;
+        this.server = server;
+        this.updates = updates;
+    }
+
+    Result handle(String method, String path, Map<String, List<String>> params, String body) throws Exception {
+        String key = method + " " + path;
+        return switch (key) {
+            case "GET /api/health" -> Result.ok(health());
+            case "GET /api/templates" -> Result.ok(inspector(param(params, "protocol", "jt808")).templates());
+            case "POST /api/build" -> Result.ok(build(Core.JSON.readTree(body)));
+            case "POST /api/inspect" -> Result.ok(inspect(Core.JSON.readTree(body)));
+            case "GET /api/update/check" -> Result.ok(updates.check());
+            case "POST /api/update/apply" -> Result.ok(updates.applyAsync());
+            case "POST /api/restart" -> Result.ok(exitLater(WusimCore.EXIT_RESTART, "请求重启"));
+            case "POST /api/shutdown" -> Result.ok(exitLater(0, "请求退出"));
+            case "POST /api/ui-hello" -> Result.ok(uiHello(Core.JSON.readTree(body)));
+            default -> Result.error(404, "没有这个接口：" + key);
+        };
+    }
+
+    private Map<String, Object> health() {
+        Runtime rt = Runtime.getRuntime();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", "Wusim");
+        m.put("version", Core.VERSION);
+        m.put("edition", opt.edition);
+        m.put("shell", opt.shell);
+        m.put("java", System.getProperty("java.version") + " (" + System.getProperty("java.vm.name") + ")");
+        m.put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
+        m.put("pid", ProcessHandle.current().pid());
+        m.put("uptimeMs", Duration.between(started, Instant.now()).toMillis());
+        m.put("startupMs", WusimCore.startupMs);
+        m.put("heapUsedMB", (rt.totalMemory() - rt.freeMemory()) / 1024 / 1024);
+        m.put("heapMaxMB", rt.maxMemory() / 1024 / 1024);
+        m.put("baseDir", opt.baseDir == null ? null : opt.baseDir.toString());
+        m.put("dataDir", opt.dataDir.toString());
+        m.put("protocols", inspectors.all().stream()
+                .map(i -> Map.of("id", i.id(), "name", i.name(), "standard", i.standard()))
+                .toList());
+        return m;
+    }
+
+    private ProtocolInspector inspector(String id) {
+        ProtocolInspector i = inspectors.get(id);
+        if (i == null) {
+            throw new ApiException(400, "不支持的协议：" + id);
+        }
+        return i;
+    }
+
+    private Map<String, Object> build(JsonNode req) {
+        ProtocolInspector i = inspector(req.path("protocol").asText("jt808"));
+        String msgId = req.path("messageId").asText();
+        Map<String, String> values = new LinkedHashMap<>();
+        req.path("values").fields().forEachRemaining(e -> values.put(e.getKey(), e.getValue().asText()));
+        byte[] bytes;
+        try {
+            bytes = i.build(msgId, values);
+        } catch (UnsupportedOperationException | IllegalArgumentException e) {
+            throw new ApiException(400, e.getMessage());
+        }
+        return Map.of("hex", HexFormat.ofDelimiter(" ").withUpperCase().formatHex(bytes), "length", bytes.length);
+    }
+
+    private Map<String, Object> inspect(JsonNode req) {
+        byte[] data;
+        try {
+            data = ProtocolInspectors.parseHex(req.path("hex").asText());
+        } catch (RuntimeException e) {
+            throw new ApiException(400, "十六进制格式不对：" + e.getMessage());
+        }
+        String protocol = req.path("protocol").asText("");
+        if (protocol.isEmpty()) {
+            List<ProtocolInspectors.Candidate> c = inspectors.detect(data);
+            if (c.isEmpty()) {
+                throw new ApiException(422, "认不出是什么协议");
+            }
+            protocol = c.get(0).getId();
+        }
+        List<Frame> frames = inspector(protocol).inspect(data);
+        return Map.of("protocol", protocol, "frames", frames);
+    }
+
+    private Map<String, Object> exitLater(int code, String why) {
+        Core.log(why + "，退出码 " + code);
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            System.exit(code);
+        }, "exit");
+        t.setDaemon(true);
+        t.start();
+        return Map.of("ok", true);
+    }
+
+    private Map<String, Object> uiHello(JsonNode req) {
+        // CI 冒烟测试靠这一行判断窗口真的把界面加载出来了
+        Core.log("UI_CONNECTED shell=" + req.path("shell").asText("?") + " loadMs=" + req.path("loadMs").asText("?")
+                + " ua=" + req.path("userAgent").asText(""));
+        return Map.of("ok", true, "clients", server.clientCount());
+    }
+
+    private static String param(Map<String, List<String>> p, String k, String def) {
+        List<String> v = p.get(k);
+        return v == null || v.isEmpty() ? def : v.get(0);
+    }
+}

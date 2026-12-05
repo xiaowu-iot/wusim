@@ -1,0 +1,46 @@
+{
+  "brandBy": "by 小物学长",
+  "m0": "M0 technical preview",
+  "core": {
+    "title": "Core",
+    "version": "Version",
+    "edition": "Edition",
+    "shell": "UI host",
+    "java": "Java",
+    "os": "OS",
+    "startup": "Core startup",
+    "uiLoad": "UI ready",
+    "heap": "Memory",
+    "ws": "Live connection",
+    "online": "Connected",
+    "offline": "Disconnected, reconnecting",
+    "editions": { "portable": "Portable", "installer": "Installer", "appimage": "AppImage", "dev": "Development" },
+    "shells": { "tauri": "Window (WebView)", "browser": "System browser", "none": "None" }
+  },
+  "packet": {
+    "title": "Packets",
+    "desc": "Built and parsed by the core through the protocol library, checking the UI ↔ core ↔ library path.",
+    "build": "Build a 0x0200 location report",
+    "parse": "Parse",
+    "fields": "Fields",
+    "problems": "Problems"
+  },
+  "update": {
+    "title": "Updates",
+    "check": "Check for updates",
+    "checking": "Checking…",
+    "latest": "You are up to date ({v})",
+    "found": "Version {v} is available",
+    "install": "Download and install",
+    "manual": "This edition can't install updates in-app; please download it manually",
+    "restart": "Restart to apply",
+    "stage": {
+      "download": "Downloading {c}",
+      "verify": "Verifying signature of {c}",
+      "install": "Installing {c}",
+      "ready": "Installed; restart to apply",
+      "error": "Update failed: {m}"
+    }
+  },
+  "links": { "site": "Website", "learn": "Learning site" }
+}
