@@ -16,6 +16,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>io.github.xiaowuiot.wusim</groupId>
+            <artifactId>wusim-engine</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.github.xiaowuiot</groupId>
             <artifactId>protocol-jt808</artifactId>
         </dependency>
@@ -27,11 +31,10 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
-        <!-- Netty 和协议库用 SLF4J 打日志，内核自己记日志，这里不要它们输出 -->
+        <!-- Netty、协议库、模拟引擎都用 SLF4J：命令行模拟器按 log 参数输出；界面模式只把警告以上写到标准错误（外壳转存到 shell.log） -->
         <dependency>
             <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-nop</artifactId>
-            <version>2.0.20</version>
+            <artifactId>slf4j-simple</artifactId>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

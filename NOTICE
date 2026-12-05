@@ -1,0 +1,12 @@
+Wusim
+Copyright 2026 小物学长
+
+本软件按 Apache License 2.0 发布，见 LICENSE。
+
+第三方数据：
+- 模拟引擎内置的行车路线（core/wusim-engine/src/main/resources/routes/）由 OpenStreetMap 道路数据经 OSRM 计算生成，
+  © OpenStreetMap contributors，按 Open Database License (ODbL) 1.0 提供：https://www.openstreetmap.org/copyright
+
+Third-party data:
+- The built-in driving routes of the simulation engine are generated with OSRM from OpenStreetMap road data,
+  © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0: https://www.openstreetmap.org/copyright

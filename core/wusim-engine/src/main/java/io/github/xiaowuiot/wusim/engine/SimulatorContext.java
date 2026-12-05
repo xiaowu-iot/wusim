@@ -1,0 +1,20 @@
+package io.github.xiaowuiot.wusim.engine;
+
+import io.github.xiaowuiot.wusim.engine.config.SimulatorOptions;
+import io.github.xiaowuiot.wusim.engine.jt808.AuthCodeStore;
+import io.github.xiaowuiot.wusim.engine.motion.RouteBook;
+import io.github.xiaowuiot.wusim.engine.motion.VehicleStateStore;
+import io.github.xiaowuiot.wusim.engine.stats.SimulatorStats;
+import io.netty.bootstrap.Bootstrap;
+
+import java.util.concurrent.Executor;
+
+/**
+ * 所有车共享的东西：参数、计数、鉴权码和车辆状态存档、Netty 客户端模板、路线。
+ *
+ * @param bootstrap 已经设置好共享 EventLoopGroup 和 Channel 类型的模板，各连接 clone 后再加自己的 handler
+ * @param offload   拍照、附件这类 CPU 活放到哪里跑（默认每个任务一个虚拟线程；测试里可以换成同步执行）
+ */
+public record SimulatorContext(SimulatorOptions options, SimulatorStats stats, AuthCodeStore authCodes,
+                               VehicleStateStore vehicleStates, Bootstrap bootstrap, RouteBook routes, Executor offload) {
+}

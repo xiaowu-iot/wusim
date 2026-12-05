@@ -2,6 +2,7 @@ package io.github.xiaowuiot.wusim.core;
 
 import io.github.xiaowuiot.wusim.core.http.CoreServer;
 import io.github.xiaowuiot.wusim.core.update.UpdateTool;
+import io.github.xiaowuiot.wusim.engine.SimulatorApplication;
 
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
@@ -43,6 +44,14 @@ public final class WusimCore {
             UpdateTool.main(java.util.Arrays.copyOfRange(args, 1, args.length));
             return;
         }
+        if (args.length > 0 && "sim".equals(args[0])) {
+            // 命令行模拟器（原 vehicle-hub-simulator），日志级别由它自己按 --log 设置
+            SimulatorApplication.main(java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
+        // 界面模式：第三方库只把警告以上写到标准错误，外壳会转存到 shell.log
+        System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "warn");
+        System.setProperty("org.slf4j.simpleLogger.logFile", "System.err");
         CoreOptions opt = CoreOptions.parse(args);
         Core.openLog(opt.dataDir);
 

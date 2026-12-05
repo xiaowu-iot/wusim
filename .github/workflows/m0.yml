@@ -3,7 +3,7 @@ name: m0
 
 on:
   push:
-    branches: [m0]
+    branches: [m0, m1]
   workflow_dispatch:
 
 concurrency:
