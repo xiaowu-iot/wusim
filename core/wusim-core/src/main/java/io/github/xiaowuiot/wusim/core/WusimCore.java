@@ -103,6 +103,8 @@ public final class WusimCore {
     }
 
     static void openBrowser(String url) {
+        // 系统没有默认浏览器时，用户可以从日志里复制这个地址手动打开（日志在用户自己的数据目录里）
+        Core.log("界面地址：" + url);
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         try {
             ProcessBuilder pb;
