@@ -124,7 +124,8 @@ fn window_mode(lay: Layout, started: Instant) {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event {
                 let state = window.state::<CoreHolder>();
-                if let Some(c) = state.0.lock().unwrap().take() {
+                let core = state.0.lock().unwrap().take();
+                if let Some(c) = core {
                     stop_core(c);
                 }
             }
