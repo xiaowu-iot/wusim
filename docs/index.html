@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wusim · 车辆设备模拟器</title>
+<meta name="description" content="Wusim：开源、跨平台的车辆设备模拟器。JT/T 808、主动安全、JT/T 1078、GB/T 19056、GB/T 32960、HJ 1239，选消息出报文，改参数实时重算，粘贴报文即可解析。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --brand:#0B6E57;--brand-2:#0E8A6D;--brand-soft:#E6F2EE;--gold:#F2B661;
+  --ink:#14211D;--ink-2:#44524D;--ink-3:#77847F;--line:#E3E8E6;--bg:#FAFBFA;--card:#FFFFFF;
+  --code-bg:#0F1A17;--code-ink:#D5E2DD;
+  --c1:#7CC4FF;--c2:#B79CFF;--c3:#FF9E7A;--c4:#F2B661;--c5:#6FE0B8;--c6:#FF7AA8;--c7:#C3D86B;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+code,.mono{font-family:"JetBrains Mono","Cascadia Code",Consolas,"SFMono-Regular",Menlo,monospace}
+
+/* 顶栏 */
+header{position:sticky;top:0;z-index:10;background:rgba(250,251,250,.86);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:700;font-size:18px}
+.brand:hover{text-decoration:none}
+.brand img{width:30px;height:30px}
+.brand small{font-weight:500;color:var(--ink-3);font-size:13px;border-left:1px solid var(--line);padding-left:10px}
+.nav nav{display:flex;gap:22px;margin-left:auto}
+.nav nav a{color:var(--ink-2);font-size:15px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{border:0;background:transparent;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
+.lang button.on{background:var(--brand);color:#fff}
+.gh{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-size:15px}
+.gh svg{width:20px;height:20px}
+
+/* 首屏 */
+.hero{padding:72px 0 40px;display:grid;grid-template-columns:1fr 1.08fr;gap:48px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--brand-soft);color:var(--brand);font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(242,182,97,.3)}
+h1{font-size:46px;line-height:1.18;margin:18px 0 18px;letter-spacing:-.5px}
+h1 em{font-style:normal;color:var(--brand)}
+.lead{font-size:18px;color:var(--ink-2);margin:0 0 30px;max-width:520px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:10px;font-weight:600;font-size:15px;border:1px solid transparent;cursor:pointer}
+.btn:hover{text-decoration:none}
+.btn.primary{background:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-2)}
+.btn.ghost{border-color:var(--line);background:var(--card);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--brand)}
+.meta{margin-top:22px;color:var(--ink-3);font-size:14px;display:flex;gap:18px;flex-wrap:wrap}
+.meta span::before{content:"✓";color:var(--brand);margin-right:6px;font-weight:700}
+
+/* 报文演示窗口 */
+.win{background:var(--code-bg);border-radius:16px;box-shadow:0 30px 60px -20px rgba(11,110,87,.35),0 0 0 1px rgba(0,0,0,.04);overflow:hidden}
+.win-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#16241F;color:#8FA59C;font-size:13px}
+.win-bar b{width:11px;height:11px;border-radius:50%;background:#33433D}
+.win-bar .t{margin-left:8px}
+.win-bar .tag{margin-left:auto;background:#22352E;color:var(--c5);padding:2px 8px;border-radius:6px;font-size:12px}
+.hex{padding:18px 18px 8px;font-size:13.5px;line-height:2;color:var(--code-ink);word-break:break-all}
+.hex span{padding:2px 1px;border-radius:4px;cursor:default;transition:background .15s}
+.hex span.on{background:rgba(255,255,255,.14)}
+.fields{border-top:1px solid #22352E;padding:8px 10px 14px;font-size:13px;max-height:258px;overflow:auto}
+.fields div{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:4px 8px;border-radius:6px;color:#AFC2BA;cursor:default}
+.fields div.on{background:rgba(255,255,255,.07);color:#fff}
+.fields i{width:10px;height:10px;border-radius:3px}
+.fields code{color:#fff;font-size:12.5px}
+.k1{color:var(--c1)}.k2{color:var(--c2)}.k3{color:var(--c3)}.k4{color:var(--c4)}.k5{color:var(--c5)}.k6{color:var(--c6)}.k7{color:var(--c7)}.k0{color:#7D8F88}
+.b1{background:var(--c1)}.b2{background:var(--c2)}.b3{background:var(--c3)}.b4{background:var(--c4)}.b5{background:var(--c5)}.b6{background:var(--c6)}.b7{background:var(--c7)}.b0{background:#7D8F88}
+.win-foot{display:flex;justify-content:space-between;padding:10px 18px;border-top:1px solid #22352E;color:#7D8F88;font-size:12px}
+.win-foot .ok{color:var(--c5)}
+
+/* 区块 */
+section{padding:72px 0}
+.sec-h{max-width:640px;margin-bottom:40px}
+.sec-h .eyebrow{color:var(--brand);font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+h2{font-size:32px;line-height:1.25;margin:8px 0 12px;letter-spacing:-.3px}
+.sec-h p{color:var(--ink-2);margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.card .ic{width:40px;height:40px;border-radius:10px;background:var(--brand-soft);display:grid;place-items:center;margin-bottom:14px}
+.card .ic svg{width:22px;height:22px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;color:var(--ink-2);font-size:15px}
+
+.protos{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.proto{display:flex;gap:16px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.proto .std{flex:none;min-width:118px;font-weight:700;color:var(--brand)}
+.proto .std small{display:block;font-weight:500;color:var(--ink-3);font-size:12.5px}
+.proto p{margin:0;color:var(--ink-2);font-size:15px}
+.proto.plan{border-style:dashed;background:transparent}
+.proto.plan .std{color:var(--ink-3)}
+
+.band{background:linear-gradient(135deg,#0B6E57,#0A5B48);color:#E8F3EF;border-radius:20px;padding:44px;display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
+.band h2{color:#fff}
+.band p{color:#CFE5DD;margin:0}
+.dl{display:grid;gap:10px}
+.dl div{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px 16px}
+.dl b{min-width:86px;color:#fff}
+.dl span{color:#CFE5DD;font-size:14px}
+.dl em{margin-left:auto;font-style:normal;font-size:12px;color:var(--gold);white-space:nowrap}
+
+.oss{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.oss .card h3{display:flex;align-items:center;gap:8px}
+
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--ink-3);font-size:14px}
+.foot{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.foot .brand{font-size:15px}
+.foot .brand img{width:24px;height:24px}
+.foot .links{margin-left:auto;display:flex;gap:20px}
+.foot .links a{color:var(--ink-2)}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;padding-top:48px}
+  h1{font-size:36px}
+  .grid,.oss{grid-template-columns:1fr 1fr}
+  .protos{grid-template-columns:1fr}
+  .band{grid-template-columns:1fr;padding:32px}
+  .nav nav{display:none}
+  .lang{margin-left:auto}
+}
+@media (max-width:600px){
+  .grid,.oss{grid-template-columns:1fr}
+  .brand small{display:none}
+  .gh span{display:none}
+  .foot .links{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#"><img src="logo.svg" alt="Wusim"> Wusim <small data-i18n="brandSub">小物学长出品</small></a>
+    <nav>
+      <a href="#features" data-i18n="navFeatures">功能</a>
+      <a href="#protocols" data-i18n="navProtocols">协议</a>
+      <a href="#download" data-i18n="navDownload">下载</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="zh-CN">中文</button><button data-lang="en">EN</button>
+    </div>
+    <a class="gh" href="https://github.com/xiaowu-iot/wusim" aria-label="GitHub">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span>
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <div>
+      <span class="badge"><i></i><span data-i18n="badge">开发中 · 首个版本筹备中</span></span>
+      <h1 data-i18n-html="title">不用真机，<br>也能把<em>车载终端</em>的每条报文跑通</h1>
+      <p class="lead" data-i18n="lead">Wusim 是一个开源、跨平台的车辆设备模拟器。选一个协议、一种消息就出一条完整报文；改参数报文跟着重算；粘贴现场抓到的报文，马上拆成字段。单台调试、批量压测、轨迹和报警场景都在一个窗口里。</p>
+      <div class="cta">
+        <a class="btn primary" href="#download" data-i18n="ctaDownload">下载</a>
+        <a class="btn ghost" href="https://github.com/xiaowu-iot/wusim" data-i18n="ctaStar">在 GitHub 关注进展</a>
+      </div>
+      <div class="meta">
+        <span data-i18n="meta1">Windows / Linux</span>
+        <span data-i18n="meta2">安装版和免安装版</span>
+        <span data-i18n="meta3">中文 / English</span>
+        <span data-i18n="meta4">Apache-2.0 开源</span>
+      </div>
+    </div>
+
+    <div class="win" aria-label="报文演示">
+      <div class="win-bar"><b></b><b></b><b></b><span class="t" data-i18n="winTitle">位置信息汇报 0x0200 · JT/T 808-2013</span><span class="tag" data-i18n="winTag">已生成</span></div>
+      <div class="hex mono" id="hex"></div>
+      <div class="fields mono" id="fields"></div>
+      <div class="win-foot"><span data-i18n="winLen">55 字节 · 无需转义</span><span class="ok" data-i18n="winCheck">校验码 0x40 正确</span></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="sec-h">
+      <div class="eyebrow" data-i18n="fEyebrow">功能</div>
+      <h2 data-i18n="fTitle">调平台、测终端、做压测，一个工具就够</h2>
+      <p data-i18n="fDesc">对接车辆平台最费时间的是造数据和看报文。Wusim 把这两件事做成点几下就能完成。</p>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l3 3-3 3"/></svg></div><h3 data-i18n="f1t">选消息就出报文</h3><p data-i18n="f1d">按协议和消息自动生成表单与默认报文。改任何一个参数，消息头、转义、校验码全部实时重算。</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/></svg></div><h3 data-i18n="f2t">粘贴报文就能解析</h3><p data-i18n="f2d">粘贴十六进制，自动识别协议，拆成带字节位置的字段树；校验错、长度不对直接标红，还能回填表单改完再发。</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="6" rx="1.5"/><rect x="14" y="5" width="7" height="6" rx="1.5"/><rect x="3" y="14" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/></svg></div><h3 data-i18n="f3t">多设备与批量</h3><p data-i18n="f3d">一台台调，也能按规则一次生成上千台：终端号、车牌自动递增，错开上线，在线状态和收发统计一目了然。</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 18c3-8 6 2 9-6s5-4 7-6"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="6" r="1.6"/></svg></div><h3 data-i18n="f4t">轨迹与场景</h3><p data-i18n="f4d">沿真实道路行驶、超速、疲劳、紧急报警、断网盲区补传、心跳和断线重连，场景可以编排、保存、分享。</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/><path d="M5 5h6"/></svg></div><h3 data-i18n="f5t">平台指令自动应答</h3><p data-i18n="f5d">参数设置和查询、拍照、文本下发、音视频请求、附件上传，像真终端一样应答；也能故意不回、延迟或回失败，专测平台的异常处理。</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h6"/></svg></div><h3 data-i18n="f6t">收发日志</h3><p data-i18n="f6d">每条上下行报文实时可查，按设备、消息、方向筛选，点开就是字段树；一键重发、编辑后发送、导出。</p></div>
+    </div>
+  </section>
+
+  <section id="protocols">
+    <div class="sec-h">
+      <div class="eyebrow" data-i18n="pEyebrow">协议</div>
+      <h2 data-i18n="pTitle">覆盖国内车联网常用标准</h2>
+      <p data-i18n="pDesc">编解码基于开源协议库 iot-protocols，和平台端用的是同一套实现。</p>
+    </div>
+    <div class="protos">
+      <div class="proto"><div class="std">JT/T 808<small>2011 / 2013 / 2019</small></div><p data-i18n="p808">注册、鉴权、心跳、位置和报警、参数、区域路线、多媒体、透传、升级，三个版本混合模拟。</p></div>
+      <div class="proto"><div class="std" data-i18n-html="pAdasStd">主动安全<small>苏标 / 粤标等</small></div><p data-i18n="pAdas">ADAS、DSM、胎压、盲区报警附加信息，报警附件上传与缺口补传。</p></div>
+      <div class="proto"><div class="std">JT/T 1078<small>2016</small></div><p data-i18n="p1078">音视频属性、实时音视频和回放请求、录像列表，按指令推送 H.264 测试画面。</p></div>
+      <div class="proto"><div class="std">GB/T 19056<small data-i18n="p19056s">行驶记录仪</small></div><p data-i18n="p19056">经 0x8700 / 0x0700 应答记录仪数据采集命令。</p></div>
+      <div class="proto"><div class="std">GB/T 32960<small data-i18n="p32960s">新能源车</small></div><p data-i18n="p32960">车辆登入登出、实时和补发数据（整车、电机、电池、极值、报警）、心跳校时。</p></div>
+      <div class="proto"><div class="std">HJ 1239<small data-i18n="pHjs">重型柴油车</small></div><p data-i18n="pHj">远程排放监控：OBD 信息和数据流上报。</p></div>
+      <div class="proto plan"><div class="std">JT/T 809<small data-i18n="p809s">规划中</small></div><p data-i18n="p809">下级平台模拟（平台级联），在后续版本加入。</p></div>
+      <div class="proto plan"><div class="std" data-i18n-html="pCustomStd">自定义<small>私有扩展</small></div><p data-i18n="pCustom">自定义消息 ID 和消息体，厂家私有附加信息也能造。</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="band">
+      <div>
+        <h2 data-i18n="dTitle">下载即用，自动更新</h2>
+        <p data-i18n="dDesc">安装版和免安装版用同一个程序：安装版带开始菜单和文件关联；免安装版解压就能用，适合锁了权限的电脑和 U 盘。发布后在 GitHub Releases 下载，软件内自动检查更新。</p>
+        <div class="cta" style="margin-top:22px">
+          <a class="btn" style="background:#fff;color:var(--brand)" href="https://github.com/xiaowu-iot/wusim/releases" data-i18n="dBtn">GitHub Releases</a>
+        </div>
+      </div>
+      <div class="dl">
+        <div><b>Windows</b><span data-i18n="dWin">安装版 · 免安装版（zip）</span><em data-i18n="soon">即将发布</em></div>
+        <div><b>Linux</b><span data-i18n="dLinux">AppImage（免安装）· deb</span><em data-i18n="soon">即将发布</em></div>
+        <div><b>macOS</b><span data-i18n="dMac">Apple 芯片 / Intel</span><em data-i18n="plan">规划中</em></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:8px">
+    <div class="oss">
+      <div class="card"><h3 data-i18n="o1t">开源免费</h3><p data-i18n="o1d">Apache-2.0 许可证，个人和商业项目都可以用，欢迎提 Issue 和 PR。</p></div>
+      <div class="card"><h3 data-i18n="o2t">多语言</h3><p data-i18n="o2d">首版支持简体中文和英文，协议字段名也跟着切换，更多语言欢迎贡献。</p></div>
+      <div class="card"><h3 data-i18n="o3t">离线可用</h3><p data-i18n="o3d">不需要账号、不连云端，内网和客户现场照样用，数据都在本机。</p></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="#"><img src="logo.svg" alt="Wusim"> <span data-i18n="footBrand">小物学长</span></a>
+    <span>© 2026 Wusim · Apache-2.0</span>
+    <div class="links">
+      <a href="https://learn.xiaowuiot.com" data-i18n="footLearn">学习站</a>
+      <a href="https://github.com/xiaowu-iot/iot-protocols">iot-protocols</a>
+      <a href="https://github.com/xiaowu-iot/vehicle-hub">vehicle-hub</a>
+      <a href="https://github.com/xiaowu-iot/wusim">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// 首屏报文演示：JT/T 808-2013 位置信息汇报，逐段着色，鼠标移到字节或字段上互相高亮
+const SEG = [
+  ['7E', 0, 'start', '7E'],
+  ['02 00', 1, 'msgId', '0x0200'],
+  ['00 28', 1, 'props', '40'],
+  ['01 38 00 00 00 01', 1, 'phone', '013800000001'],
+  ['00 01', 1, 'serial', '1'],
+  ['00 00 00 00', 6, 'alarm', '0x00000000'],
+  ['00 00 00 03', 6, 'status', 'ACC · GNSS'],
+  ['01 57 FA F8', 2, 'lat', '22.543096'],
+  ['06 CC 62 89', 2, 'lng', '114.057865'],
+  ['00 1E', 3, 'alt', '30 m'],
+  ['01 C7', 3, 'speed', '45.5 km/h'],
+  ['00 5A', 3, 'dir', '90°'],
+  ['26 12 05 14 30 00', 4, 'time', '2026-12-05 14:30:00'],
+  ['01 04 00 01 E2 40', 5, 'mileage', '12345.6 km'],
+  ['30 01 19', 5, 'signal', '25'],
+  ['31 01 0C', 5, 'sats', '12'],
+  ['40', 7, 'check', '0x40'],
+  ['7E', 0, 'end', '7E']
+];
+const I18N = {
+  'zh-CN': {
+    brandSub:'小物学长出品', navFeatures:'功能', navProtocols:'协议', navDownload:'下载',
+    badge:'开发中 · 首个版本筹备中',
+    title:'不用真机，<br>也能把<em>车载终端</em>的每条报文跑通',
+    lead:'Wusim 是一个开源、跨平台的车辆设备模拟器。选一个协议、一种消息就出一条完整报文；改参数报文跟着重算；粘贴现场抓到的报文，马上拆成字段。单台调试、批量压测、轨迹和报警场景都在一个窗口里。',
+    ctaDownload:'下载', ctaStar:'在 GitHub 关注进展',
+    meta1:'Windows / Linux', meta2:'安装版和免安装版', meta3:'中文 / English', meta4:'Apache-2.0 开源',
+    winTitle:'位置信息汇报 0x0200 · JT/T 808-2013', winTag:'已生成', winLen:'55 字节 · 无需转义', winCheck:'校验码 0x40 正确',
+    start:'标识位', msgId:'消息 ID', props:'消息体属性（长度）', phone:'终端手机号', serial:'流水号', alarm:'报警标志', status:'状态', lat:'纬度', lng:'经度', alt:'高程', speed:'速度', dir:'方向', time:'时间', mileage:'附加 0x01 里程', signal:'附加 0x30 信号强度', sats:'附加 0x31 卫星数', check:'校验码', end:'标识位',
+    fEyebrow:'功能', fTitle:'调平台、测终端、做压测，一个工具就够', fDesc:'对接车辆平台最费时间的是造数据和看报文。Wusim 把这两件事做成点几下就能完成。',
+    f1t:'选消息就出报文', f1d:'按协议和消息自动生成表单与默认报文。改任何一个参数，消息头、转义、校验码全部实时重算。',
+    f2t:'粘贴报文就能解析', f2d:'粘贴十六进制，自动识别协议，拆成带字节位置的字段树；校验错、长度不对直接标红，还能回填表单改完再发。',
+    f3t:'多设备与批量', f3d:'一台台调，也能按规则一次生成上千台：终端号、车牌自动递增，错开上线，在线状态和收发统计一目了然。',
+    f4t:'轨迹与场景', f4d:'沿真实道路行驶、超速、疲劳、紧急报警、断网盲区补传、心跳和断线重连，场景可以编排、保存、分享。',
+    f5t:'平台指令自动应答', f5d:'参数设置和查询、拍照、文本下发、音视频请求、附件上传，像真终端一样应答；也能故意不回、延迟或回失败，专测平台的异常处理。',
+    f6t:'收发日志', f6d:'每条上下行报文实时可查，按设备、消息、方向筛选，点开就是字段树；一键重发、编辑后发送、导出。',
+    pEyebrow:'协议', pTitle:'覆盖国内车联网常用标准', pDesc:'编解码基于开源协议库 iot-protocols，和平台端用的是同一套实现。',
+    p808:'注册、鉴权、心跳、位置和报警、参数、区域路线、多媒体、透传、升级，三个版本混合模拟。',
+    pAdasStd:'主动安全<small>苏标 / 粤标等</small>', pAdas:'ADAS、DSM、胎压、盲区报警附加信息，报警附件上传与缺口补传。',
+    p1078:'音视频属性、实时音视频和回放请求、录像列表，按指令推送 H.264 测试画面。',
+    p19056s:'行驶记录仪', p19056:'经 0x8700 / 0x0700 应答记录仪数据采集命令。',
+    p32960s:'新能源车', p32960:'车辆登入登出、实时和补发数据（整车、电机、电池、极值、报警）、心跳校时。',
+    pHjs:'重型柴油车', pHj:'远程排放监控：OBD 信息和数据流上报。',
+    p809s:'规划中', p809:'下级平台模拟（平台级联），在后续版本加入。',
+    pCustomStd:'自定义<small>私有扩展</small>', pCustom:'自定义消息 ID 和消息体，厂家私有附加信息也能造。',
+    dTitle:'下载即用，自动更新', dDesc:'安装版和免安装版用同一个程序：安装版带开始菜单和文件关联；免安装版解压就能用，适合锁了权限的电脑和 U 盘。发布后在 GitHub Releases 下载，软件内自动检查更新。',
+    dBtn:'GitHub Releases', dWin:'安装版 · 免安装版（zip）', dLinux:'AppImage（免安装）· deb', dMac:'Apple 芯片 / Intel', soon:'即将发布', plan:'规划中',
+    o1t:'开源免费', o1d:'Apache-2.0 许可证，个人和商业项目都可以用，欢迎提 Issue 和 PR。',
+    o2t:'多语言', o2d:'首版支持简体中文和英文，协议字段名也跟着切换，更多语言欢迎贡献。',
+    o3t:'离线可用', o3d:'不需要账号、不连云端，内网和客户现场照样用，数据都在本机。',
+    footBrand:'小物学长', footLearn:'学习站', docTitle:'Wusim · 车辆设备模拟器'
+  },
+  en: {
+    brandSub:'by 小物学长', navFeatures:'Features', navProtocols:'Protocols', navDownload:'Download',
+    badge:'In development · first release coming',
+    title:'Run every <em>vehicle terminal</em> message<br>without real hardware',
+    lead:'Wusim is an open-source, cross-platform vehicle device simulator. Pick a protocol and a message to get a complete packet; edit a field and the packet is rebuilt instantly; paste a captured packet and see it broken down field by field. Single-device debugging, load testing, routes and alarm scenarios all live in one window.',
+    ctaDownload:'Download', ctaStar:'Follow on GitHub',
+    meta1:'Windows / Linux', meta2:'Installer & portable', meta3:'中文 / English', meta4:'Apache-2.0',
+    winTitle:'Location report 0x0200 · JT/T 808-2013', winTag:'Generated', winLen:'55 bytes · no escaping', winCheck:'Checksum 0x40 OK',
+    start:'Flag', msgId:'Message ID', props:'Body properties (length)', phone:'Terminal phone', serial:'Serial no.', alarm:'Alarm flags', status:'Status', lat:'Latitude', lng:'Longitude', alt:'Altitude', speed:'Speed', dir:'Heading', time:'Time', mileage:'Extra 0x01 mileage', signal:'Extra 0x30 signal', sats:'Extra 0x31 satellites', check:'Checksum', end:'Flag',
+    fEyebrow:'Features', fTitle:'Debug platforms, test terminals, run load tests', fDesc:'The slow part of integrating a vehicle platform is producing test data and reading packets. Wusim turns both into a few clicks.',
+    f1t:'Message in, packet out', f1d:'Forms and a default packet are generated per protocol and message. Change any field and the header, escaping and checksum are recalculated live.',
+    f2t:'Paste to parse', f2d:'Paste hex, the protocol is detected and decoded into a field tree with byte offsets. Bad checksums and lengths are flagged; load it back into the form, edit and resend.',
+    f3t:'Many devices at once', f3d:'Debug one by one or generate thousands by rule: terminal numbers and plates auto-increment, logins are staggered, status and traffic are visible at a glance.',
+    f4t:'Routes & scenarios', f4d:'Drive along real roads, speeding, fatigue, emergency alarms, blind-area backfill after network loss, heartbeats and reconnects. Compose, save and share scenarios.',
+    f5t:'Auto-reply to commands', f5d:'Parameter set/query, photos, text messages, audio/video requests and attachment uploads are answered like a real terminal, or deliberately dropped, delayed or failed to test error handling.',
+    f6t:'Traffic log', f6d:'Every uplink and downlink packet in real time, filtered by device, message or direction. Open any entry as a field tree; resend, edit and send, or export.',
+    pEyebrow:'Protocols', pTitle:'Covers the common Chinese vehicle telematics standards', pDesc:'Encoding and decoding come from the open-source iot-protocols library, the same implementation platforms use.',
+    p808:'Register, authenticate, heartbeat, location and alarms, parameters, areas and routes, multimedia, pass-through, upgrades. All three versions can be mixed.',
+    pAdasStd:'Active safety<small>Jiangsu / Guangdong…</small>', pAdas:'ADAS, DSM, TPMS and BSD alarm extras; alarm attachment upload with gap re-upload.',
+    p1078:'A/V attributes, live and playback requests, recording lists; pushes an H.264 test picture on request.',
+    p19056s:'Driving recorder', p19056:'Answers recorder data collection commands via 0x8700 / 0x0700.',
+    p32960s:'New energy vehicles', p32960:'Vehicle login/logout, real-time and resent data (vehicle, motor, battery, extremes, alarms), heartbeat and time sync.',
+    pHjs:'Heavy-duty diesel', pHj:'Remote emissions monitoring: OBD info and data stream reports.',
+    p809s:'Planned', p809:'Lower-platform simulation (platform cascading) in a later release.',
+    pCustomStd:'Custom<small>Private extensions</small>', pCustom:'Custom message IDs and bodies, including vendor-specific location extras.',
+    dTitle:'Download and go, updates built in', dDesc:'Installer and portable editions share one program: the installer adds a Start menu entry and file association; the portable zip runs anywhere, even on locked-down PCs and USB drives. Releases are on GitHub, and the app checks for updates itself.',
+    dBtn:'GitHub Releases', dWin:'Installer · portable (zip)', dLinux:'AppImage (portable) · deb', dMac:'Apple silicon / Intel', soon:'Coming soon', plan:'Planned',
+    o1t:'Free and open source', o1d:'Apache-2.0 licensed, fine for personal and commercial use. Issues and PRs are welcome.',
+    o2t:'Multilingual', o2d:'Simplified Chinese and English from day one, protocol field names included. More languages welcome.',
+    o3t:'Works offline', o3d:'No account, no cloud. Works on intranets and customer sites; your data stays on your machine.',
+    footBrand:'小物学长', footLearn:'Learning site', docTitle:'Wusim · Vehicle device simulator'
+  }
+};
+
+const hexEl = document.getElementById('hex'), fieldsEl = document.getElementById('fields');
+SEG.forEach((s, i) => {
+  const sp = document.createElement('span');
+  sp.className = 'k' + s[1]; sp.textContent = s[0]; sp.dataset.i = i;
+  hexEl.append(sp, ' ');
+  if (s[2] === 'start' || s[2] === 'end') return;
+  const row = document.createElement('div');
+  row.dataset.i = i;
+  row.innerHTML = '<i class="b' + s[1] + '"></i><span data-f="' + s[2] + '"></span><code>' + s[3] + '</code>';
+  fieldsEl.append(row);
+});
+function mark(i, on) {
+  document.querySelectorAll('[data-i="' + i + '"]').forEach(e => e.classList.toggle('on', on));
+}
+[hexEl, fieldsEl].forEach(el => {
+  el.addEventListener('mouseover', e => { const t = e.target.closest('[data-i]'); if (t) mark(t.dataset.i, true); });
+  el.addEventListener('mouseout', e => { const t = e.target.closest('[data-i]'); if (t) mark(t.dataset.i, false); });
+});
+
+function setLang(lang) {
+  const d = I18N[lang] || I18N.en;
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.title = d.docTitle;
+  document.querySelectorAll('[data-i18n]').forEach(e => { const v = d[e.dataset.i18n]; if (v != null) e.textContent = v; });
+  document.querySelectorAll('[data-i18n-html]').forEach(e => { const v = d[e.dataset.i18nHtml]; if (v != null) e.innerHTML = v; });
+  document.querySelectorAll('[data-f]').forEach(e => { e.textContent = d[e.dataset.f] || e.dataset.f; });
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  try { localStorage.setItem('wusim-lang', lang); } catch (e) {}
+}
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+let saved = null;
+try { saved = localStorage.getItem('wusim-lang'); } catch (e) {}
+setLang(saved || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en'));
+</script>
+</body>
+</html>
