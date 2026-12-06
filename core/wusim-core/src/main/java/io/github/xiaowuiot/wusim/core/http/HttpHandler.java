@@ -66,6 +66,9 @@ final class HttpHandler extends SimpleChannelInboundHandler<FullHttpRequest> {
                 r = api.handle(req.method().name(), path, q.parameters(), req.content().toString(StandardCharsets.UTF_8));
             } catch (ApiRoutes.ApiException e) {
                 r = ApiRoutes.Result.error(e.status, e.getMessage());
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                // 参数不对、状态不允许：直接把原因给界面
+                r = ApiRoutes.Result.error(400, e.getMessage());
             } catch (Exception e) {
                 Core.log("接口出错 " + path + "：" + e);
                 r = ApiRoutes.Result.error(500, String.valueOf(e.getMessage()));

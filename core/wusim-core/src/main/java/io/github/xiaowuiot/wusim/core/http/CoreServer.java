@@ -2,7 +2,12 @@ package io.github.xiaowuiot.wusim.core.http;
 
 import io.github.xiaowuiot.wusim.core.Core;
 import io.github.xiaowuiot.wusim.core.CoreOptions;
+import io.github.xiaowuiot.wusim.core.device.DeviceService;
+import io.github.xiaowuiot.wusim.core.device.DeviceStore;
+import io.github.xiaowuiot.wusim.core.traffic.Traffic;
 import io.github.xiaowuiot.wusim.core.update.UpdateService;
+import io.github.xiaowuiot.wusim.core.workbench.Workbench;
+import io.github.xiaowuiot.wusim.engine.Fleet;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelInitializer;
@@ -34,6 +39,9 @@ public final class CoreServer {
     private final ChannelGroup clients = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE);
     private final UpdateService updates;
     private final ApiRoutes api;
+    private final Traffic traffic;
+    private final DeviceService devices;
+    private final Workbench workbench;
     private volatile boolean everConnected;
     private EventLoopGroup group;
     private int port;
@@ -41,6 +49,10 @@ public final class CoreServer {
     public CoreServer(CoreOptions opt) {
         this.opt = opt;
         this.updates = new UpdateService(opt, this::broadcast);
+        this.traffic = new Traffic(100_000, this::broadcast);
+        this.devices = new DeviceService(new DeviceStore(opt.dataDir), new Fleet(opt.dataDir.resolve("sim"), traffic), this::broadcast);
+        traffic.addSink(devices);
+        this.workbench = new Workbench(devices);
         this.api = new ApiRoutes(opt, this, updates);
     }
 
@@ -69,6 +81,24 @@ public final class CoreServer {
 
     public int port() {
         return port;
+    }
+
+    public Traffic traffic() {
+        return traffic;
+    }
+
+    public DeviceService devices() {
+        return devices;
+    }
+
+    public Workbench workbench() {
+        return workbench;
+    }
+
+    /** 退出前：停掉所有模拟终端（鉴权码、车辆状态落盘） */
+    public void stopSimulation() {
+        traffic.close();
+        devices.close();
     }
 
     void clientJoined(Channel ch) {

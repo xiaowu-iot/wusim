@@ -57,6 +57,8 @@ public final class WusimCore {
 
         CoreServer server = new CoreServer(opt);
         int port = server.start();
+        // 退出（关窗口、自动更新重启）时先停模拟终端，鉴权码和车辆状态落盘
+        Runtime.getRuntime().addShutdownHook(new Thread(server::stopSimulation, "stop-simulation"));
         startupMs = startupMillis();
 
         Map<String, Object> ready = new LinkedHashMap<>();
@@ -141,6 +143,10 @@ public final class WusimCore {
         String[][] calls = {
                 {"GET", "/api/health", null},
                 {"GET", "/api/templates?protocol=jt808", null},
+                {"GET", "/api/wb/catalog", null},
+                {"GET", "/api/wb/schema?id=0x0200", null},
+                {"GET", "/api/devices", null},
+                {"GET", "/api/logs", null},
                 {"POST", "/api/build", "{\"protocol\":\"jt808\",\"messageId\":\"0x0200\",\"values\":{\"version\":\"2019\",\"phone\":\"13800000001\",\"serial\":\"1\"}}"},
                 {"POST", "/api/inspect", "{\"hex\":\"7E 00 02 00 00 01 38 00 00 00 01 00 01 3B 7E\"}"},
                 {"GET", "/", null},

@@ -7,6 +7,7 @@ import io.github.xiaowuiot.protocol.codec.inspect.ProtocolInspectors;
 import io.github.xiaowuiot.wusim.core.Core;
 import io.github.xiaowuiot.wusim.core.CoreOptions;
 import io.github.xiaowuiot.wusim.core.WusimCore;
+import io.github.xiaowuiot.wusim.core.traffic.Traffic;
 import io.github.xiaowuiot.wusim.core.update.UpdateService;
 
 import java.time.Duration;
@@ -72,6 +73,30 @@ final class ApiRoutes {
             case "POST /api/restart" -> Result.ok(exitLater(WusimCore.EXIT_RESTART, "请求重启"));
             case "POST /api/shutdown" -> Result.ok(exitLater(0, "请求退出"));
             case "POST /api/ui-hello" -> Result.ok(uiHello(Core.JSON.readTree(body)));
+            case "GET /api/devices" -> Result.ok(server.devices().list());
+            case "GET /api/devices/detail" -> Result.ok(server.devices().detail(param(params, "phone", "")));
+            case "POST /api/devices/create" -> Result.ok(server.devices().create(Core.JSON.readTree(body)));
+            case "POST /api/devices/batch" -> Result.ok(server.devices().batch(Core.JSON.readTree(body)));
+            case "POST /api/devices/update" -> Result.ok(server.devices().update(Core.JSON.readTree(body)));
+            case "POST /api/devices/online" -> {
+                JsonNode n = Core.JSON.readTree(body);
+                yield Result.ok(server.devices().online(phones(n), n.path("perSecond").asInt(50)));
+            }
+            case "POST /api/devices/offline" -> Result.ok(server.devices().offline(phones(Core.JSON.readTree(body))));
+            case "POST /api/devices/delete" -> Result.ok(server.devices().delete(phones(Core.JSON.readTree(body))));
+            case "GET /api/connection" -> Result.ok(server.devices().connection());
+            case "POST /api/connection" -> Result.ok(server.devices().setConnection(Core.JSON.readTree(body)));
+            case "GET /api/logs" -> Result.ok(logs(params));
+            case "GET /api/logs/detail" -> Result.ok(logDetail(Long.parseLong(param(params, "id", "0"))));
+            case "POST /api/logs/clear" -> {
+                server.traffic().clear();
+                yield Result.ok(Map.of("ok", true));
+            }
+            case "GET /api/wb/catalog" -> Result.ok(server.workbench().catalog());
+            case "GET /api/wb/schema" -> Result.ok(server.workbench().schema(param(params, "id", "")));
+            case "POST /api/wb/build" -> Result.ok(server.workbench().build(Core.JSON.readTree(body)));
+            case "POST /api/wb/parse" -> Result.ok(server.workbench().parse(Core.JSON.readTree(body)));
+            case "POST /api/wb/send" -> Result.ok(server.workbench().send(Core.JSON.readTree(body)));
             default -> Result.error(404, "没有这个接口：" + key);
         };
     }
@@ -159,6 +184,44 @@ final class ApiRoutes {
         Core.log("UI_CONNECTED shell=" + req.path("shell").asText("?") + " loadMs=" + req.path("loadMs").asText("?")
                 + " ua=" + req.path("userAgent").asText(""));
         return Map.of("ok", true, "clients", server.clientCount());
+    }
+
+    /** {phones: [...]}，空或没有表示全部 */
+    private static List<String> phones(JsonNode req) {
+        List<String> list = new java.util.ArrayList<>();
+        req.path("phones").forEach(p -> list.add(p.asText()));
+        return list;
+    }
+
+    /**
+     * 收发日志：从新到旧取最多 limit 条（默认 1000），可按设备、方向、关键字（消息 ID、终端号、十六进制片段）、只看问题筛选
+     */
+    private Map<String, Object> logs(Map<String, List<String>> params) {
+        String phone = param(params, "phone", "");
+        String dir = param(params, "dir", "");
+        String q = param(params, "q", "").trim().toUpperCase().replace("0X", "").replace(" ", "");
+        boolean problems = Boolean.parseBoolean(param(params, "problems", "false"));
+        int limit = Math.max(1, Math.min(5000, Integer.parseInt(param(params, "limit", "1000"))));
+        List<Traffic.Entry> items = server.traffic().query(e -> (phone.isEmpty() || phone.equals(e.phone))
+                && (dir.isEmpty() || dir.equals(e.dir))
+                && (!problems || e.problem())
+                && (q.isEmpty() || e.msgId.toUpperCase().contains(q) || e.phone.contains(q)
+                || e.name.toUpperCase().contains(q) || e.hex().replace(" ", "").contains(q)), limit);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("items", items);
+        m.put("total", server.traffic().size());
+        return m;
+    }
+
+    private Map<String, Object> logDetail(long id) {
+        Traffic.Entry e = server.traffic().get(id)
+                .orElseThrow(() -> new ApiException(404, "这条日志已经不在缓冲里了"));
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("entry", e);
+        m.put("hex", e.hex());
+        List<Frame> frames = inspector("jt808").inspect(e.wire());
+        m.put("frame", frames.isEmpty() ? null : frames.get(0));
+        return m;
     }
 
     private static String param(Map<String, List<String>> p, String k, String def) {
