@@ -20,6 +20,10 @@
             <artifactId>wusim-engine</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.github.xiaowuiot.wusim</groupId>
+            <artifactId>wusim-schema</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.github.xiaowuiot</groupId>
             <artifactId>protocol-jt808</artifactId>
         </dependency>

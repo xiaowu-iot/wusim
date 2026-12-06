@@ -21,6 +21,7 @@
 
     <modules>
         <module>wusim-engine</module>
+        <module>wusim-schema</module>
         <module>wusim-core</module>
     </modules>
 
@@ -52,6 +53,11 @@
             <dependency>
                 <groupId>io.github.xiaowuiot.wusim</groupId>
                 <artifactId>wusim-engine</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.xiaowuiot.wusim</groupId>
+                <artifactId>wusim-schema</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>
