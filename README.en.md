@@ -41,6 +41,21 @@ Once released, download from [Releases](https://github.com/xiaowu-iot/wusim/rele
 
 The app checks for updates itself; the UI is available in Simplified Chinese and English.
 
+## Run from source
+
+You need JDK 21, Maven and Node.js 22. Install the protocol library [iot-protocols](https://github.com/xiaowu-iot/iot-protocols) locally first (`mvn install`).
+
+```bash
+cd core && mvn package                 # core: core/wusim-core/target/wusim-core.jar
+cd ../app && npm ci && npm run build   # UI: app/dist
+
+# Start a simple JT/T 808 platform (accepts every registration), then the core, and open the UI in a browser
+java -jar core/wusim-core/target/wusim-core.jar platform --port 7808
+java -jar core/wusim-core/target/wusim-core.jar --web-dir app/dist --open-browser
+```
+
+Command-line bulk simulation without the UI: `java -jar wusim-core.jar sim --help`, see [core/wusim-engine](core/wusim-engine/README.md).
+
 ## License
 
 [Apache License 2.0](LICENSE)

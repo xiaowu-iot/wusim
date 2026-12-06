@@ -41,6 +41,21 @@
 
 软件内自动检查更新，界面支持简体中文和英文。
 
+## 从源码运行
+
+需要 JDK 21、Maven、Node.js 22。协议库 [iot-protocols](https://github.com/xiaowu-iot/iot-protocols) 先 `mvn install` 到本地。
+
+```bash
+cd core && mvn package                 # 内核：core/wusim-core/target/wusim-core.jar
+cd ../app && npm ci && npm run build   # 界面：app/dist
+
+# 起一个简易 808 平台（终端注册即通过），再起内核，用浏览器打开界面
+java -jar core/wusim-core/target/wusim-core.jar platform --port 7808
+java -jar core/wusim-core/target/wusim-core.jar --web-dir app/dist --open-browser
+```
+
+命令行批量模拟（不用界面）：`java -jar wusim-core.jar sim --help`，见 [core/wusim-engine](core/wusim-engine/README.md)。
+
 ## 许可证
 
 [Apache License 2.0](LICENSE)
