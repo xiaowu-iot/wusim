@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "build": "node scripts/check-locales.mjs && vue-tsc --noEmit -p tsconfig.json && vite build",
     "tauri": "tauri"
   },
   "dependencies": {

@@ -49,6 +49,12 @@ public final class WusimCore {
             SimulatorApplication.main(java.util.Arrays.copyOfRange(args, 1, args.length));
             return;
         }
+        if (args.length > 0 && "platform".equals(args[0])) {
+            // 简易 808 平台，本机联调用
+            System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "warn");
+            DevPlatform.main(java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
         // 界面模式：第三方库只把警告以上写到标准错误，外壳会转存到 shell.log
         System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", "warn");
         System.setProperty("org.slf4j.simpleLogger.logFile", "System.err");

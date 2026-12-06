@@ -272,7 +272,10 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                 Duration delay = perSecond > 0 ? Duration.ofMillis(i * 1000L / perSecond) : Duration.ZERO;
                 fleet.online(toFleet(d), delay);
                 Runtime r = runtime.get(p);
-                setStatus(r, "connecting", null, System.currentTimeMillis());
+                // 界面上先显示「连接中」，连接过程由引擎报上来的事件记录，这里不记
+                r.status = "connecting";
+                r.detail = null;
+                r.since = System.currentTimeMillis();
                 i++;
             }
             pushDevices(list);
@@ -409,6 +412,10 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
     }
 
     private void setStatus(Runtime r, String status, String detail, long time) {
+        if (status.equals(r.status) && java.util.Objects.equals(detail, r.detail) && !r.events.isEmpty()) {
+            // 同一个状态重复报（下线时引擎报 STOPPED、界面也置 idle），不重复记
+            return;
+        }
         if (!status.equals(r.status)) {
             r.since = time;
         }

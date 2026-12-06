@@ -1,178 +1,152 @@
 <script setup lang="ts">
+// 外框：顶栏（当前设备、连接、语言、主题）、左侧导航、页面、底栏（在线数、速率、最近一条收发）
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api, connectWs, shell, type Push } from './api'
-import { setLang, type Lang } from './i18n'
-import FieldTree, { type Field } from './FieldTree.vue'
+import { api, shell, type Health, type Push, type Upd } from './api'
+import { setLang } from './i18n'
+import { fmtTime, msgName } from './proto'
+import { go, loadDevices, setCurrent, startPush, store, toast } from './store'
+import Coming from './views/Coming.vue'
+import Devices from './views/Devices.vue'
+import Logs from './views/Logs.vue'
+import Settings from './views/Settings.vue'
+import Workbench from './views/Workbench.vue'
 
 const { t, locale } = useI18n()
-
-type Health = {
-  version: string
-  edition: string
-  shell: string
-  java: string
-  os: string
-  startupMs: number
-  heapUsedMB: number
-  heapMaxMB: number
-  protocols: { id: string; name: string; standard: string }[]
-}
-type Frame = { messageId: string; messageName: string; hex: string; fields: Field[]; problems: string[]; notes: string[] }
-type Check = { current: string; latest: string; available: boolean; canAutoInstall: boolean; notes: Record<string, string> }
-
 const health = ref<Health | null>(null)
 const uiLoadMs = ref(0)
-const wsOpen = ref(false)
-const heap = ref('')
-const hex = ref('')
-const frames = ref<Frame[]>([])
-const err = ref('')
-const check = ref<Check | null>(null)
-const checking = ref(false)
-const upd = ref<{ stage: string; component?: string; percent?: number; message?: string } | null>(null)
+const upd = ref<Upd | null>(null)
+const menu = ref(false)
+const menuQ = ref('')
+const theme = ref(localStorage.getItem('wusim-theme') || 'system')
 
-const edition = computed(() => (health.value ? t('core.editions.' + health.value.edition) : '…'))
-const shellName = computed(() => t('core.shells.' + (health.value?.shell === 'none' ? shell : health.value?.shell || shell)))
+const cur = computed(() => store.byPhone[store.current])
+const dotCls = computed(() => {
+  const s = cur.value?.status
+  return s === 'online' ? '' : s === 'idle' || !s ? 'off' : 'wait'
+})
+const menuList = computed(() => {
+  const q = menuQ.value.trim()
+  return (q ? store.devices.filter((d) => d.phone.includes(q) || d.plate.includes(q)) : store.devices).slice(0, 200)
+})
+const lastLog = computed(() => store.logs[store.logs.length - 1])
+
+function applyTheme(x: string) {
+  theme.value = x
+  localStorage.setItem('wusim-theme', x)
+  const dark = x === 'dark' || (x === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+}
+function cycleTheme() {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+}
+
+async function toggleConn() {
+  const d = cur.value
+  if (!d) {
+    go('dev')
+    return
+  }
+  try {
+    await api('POST', d.status === 'idle' ? '/devices/online' : '/devices/offline', { phones: [d.phone] })
+  } catch (e) {
+    toast((e as Error).message)
+  }
+}
 
 function onPush(m: Push) {
-  if (m.type === 'stats') heap.value = `${m.heapUsedMB} / ${m.heapMaxMB} MB`
-  if (m.type === 'update') upd.value = m as never
+  if (m.type === 'update') upd.value = m as unknown as Upd
 }
 
-async function buildDemo() {
-  err.value = ''
-  try {
-    const r = await api<{ hex: string }>('POST', '/build', {
-      protocol: 'jt808',
-      messageId: '0x0200',
-      values: { version: '2019', phone: '13800000001', serial: '1', lat: '22.543096', lng: '114.057865', speed: '45.5', direction: '90', altitude: '30', mileage: '12345.6', alarm: '00000000', status: '00000003' }
-    })
-    hex.value = r.hex
-    await parse()
-  } catch (e) {
-    err.value = String((e as Error).message)
-  }
-}
-
-async function parse() {
-  err.value = ''
-  try {
-    const r = await api<{ frames: Frame[] }>('POST', '/inspect', { hex: hex.value })
-    frames.value = r.frames
-  } catch (e) {
-    err.value = String((e as Error).message)
-    frames.value = []
-  }
-}
-
-async function doCheck() {
-  checking.value = true
-  err.value = ''
-  try {
-    check.value = await api<Check>('GET', '/update/check')
-  } catch (e) {
-    err.value = String((e as Error).message)
-  } finally {
-    checking.value = false
-  }
-}
-
-async function install() {
-  const r = await api<{ ok: boolean; error?: string }>('POST', '/update/apply')
-  if (!r.ok) err.value = r.error || ''
-}
-
-async function restart() {
-  await api('POST', '/restart')
-}
-
-function switchLang(l: Lang) {
-  setLang(l)
-}
+const nav = [
+  { page: 'wb', icon: 'M4 6h16M4 12h10M4 18h7 M17 15l3 3-3 3' },
+  { page: 'dev', icon: 'M3 5h7v6H3z M14 5h7v6h-7z M3 14h7v6H3z M14 14h7v6h-7z' },
+  { page: 'sc', icon: 'M4 18c3-8 6 2 9-6s5-4 7-6' },
+  { page: 'rp', icon: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3' },
+  { page: 'log', icon: 'M4 5h16M4 10h16M4 15h10M4 20h6' }
+]
 
 onMounted(async () => {
-  connectWs(onPush, (o) => (wsOpen.value = o))
-  health.value = await api<Health>('GET', '/health')
+  applyTheme(theme.value)
+  startPush(onPush)
+  try {
+    health.value = await api<Health>('GET', '/health')
+    store.version = health.value.version
+  } catch (e) {
+    toast((e as Error).message)
+  }
   uiLoadMs.value = Math.round(performance.now())
+  // CI 冒烟测试靠这一行判断窗口真的把界面加载出来了
   api('POST', '/ui-hello', { shell, loadMs: uiLoadMs.value, userAgent: navigator.userAgent }).catch(() => {})
-  await buildDemo()
+  loadDevices().catch(() => {})
 })
 </script>
 
 <template>
-  <header class="top">
-    <img src="/logo.svg" alt="Wusim" class="logo" />
-    <div class="brand">
-      <b>Wusim</b><small>{{ t('brandBy') }}</small>
-    </div>
-    <span class="tag">{{ t('m0') }}</span>
-    <div class="spacer"></div>
-    <div class="seg">
-      <button :class="{ on: locale === 'zh-CN' }" @click="switchLang('zh-CN')">中文</button>
-      <button :class="{ on: locale === 'en' }" @click="switchLang('en')">EN</button>
-    </div>
-  </header>
-
-  <main>
-    <section class="card">
-      <h3>{{ t('core.title') }}</h3>
-      <div class="kv" v-if="health">
-        <span>{{ t('core.version') }}</span><b class="mono">{{ health.version }}</b>
-        <span>{{ t('core.edition') }}</span><b>{{ edition }}</b>
-        <span>{{ t('core.shell') }}</span><b>{{ shellName }}</b>
-        <span>{{ t('core.startup') }}</span><b class="mono">{{ health.startupMs }} ms</b>
-        <span>{{ t('core.uiLoad') }}</span><b class="mono">{{ uiLoadMs }} ms</b>
-        <span>{{ t('core.heap') }}</span><b class="mono">{{ heap || health.heapUsedMB + ' / ' + health.heapMaxMB + ' MB' }}</b>
-        <span>{{ t('core.java') }}</span><b class="mono">{{ health.java }}</b>
-        <span>{{ t('core.os') }}</span><b class="mono">{{ health.os }}</b>
-        <span>{{ t('core.ws') }}</span><b :class="wsOpen ? 'ok' : 'bad'">{{ wsOpen ? t('core.online') : t('core.offline') }}</b>
-      </div>
-    </section>
-
-    <section class="card">
-      <h3>{{ t('update.title') }}</h3>
-      <div class="row">
-        <button class="btn primary" :disabled="checking" @click="doCheck">{{ checking ? t('update.checking') : t('update.check') }}</button>
-        <span v-if="check && !check.available" class="ok">{{ t('update.latest', { v: check.current }) }}</span>
-        <template v-if="check && check.available">
-          <b>{{ t('update.found', { v: check.latest }) }}</b>
-          <button v-if="check.canAutoInstall && !upd" class="btn" @click="install">{{ t('update.install') }}</button>
-          <span v-if="!check.canAutoInstall" class="muted">{{ t('update.manual') }}</span>
+  <div class="app" @click="menu = false">
+    <header class="top">
+      <div class="logo"><img src="/logo.svg" alt="Wusim" /><div>Wusim<small>{{ t('brandBy') }}</small></div></div>
+      <div class="devpick" @click.stop="menu = !menu">
+        <i class="dot" :class="dotCls"></i>
+        <span class="muted">{{ t('top.current') }}</span>
+        <template v-if="cur">
+          <b>{{ cur.phone }}</b>
+          <span class="meta">{{ cur.plate }} · {{ cur.version }} · {{ t('dev.st.' + (cur.status === 'registering' || cur.status === 'authenticating' ? cur.status : cur.status)) }}</span>
         </template>
-      </div>
-      <p v-if="check && check.available && check.notes" class="muted">{{ check.notes[locale] || check.notes['en'] }}</p>
-      <div v-if="upd" class="upd">
-        <div>{{ t('update.stage.' + upd.stage, { c: upd.component || '', m: upd.message || '' }) }}</div>
-        <div class="progress" v-if="upd.stage === 'download'"><div :style="{ width: Math.max(0, upd.percent || 0) + '%' }"></div></div>
-        <button v-if="upd.stage === 'ready'" class="btn primary" @click="restart">{{ t('update.restart') }}</button>
-      </div>
-    </section>
-
-    <section class="card wide">
-      <h3>{{ t('packet.title') }}</h3>
-      <p class="muted">{{ t('packet.desc') }}</p>
-      <div class="row">
-        <button class="btn" @click="buildDemo">{{ t('packet.build') }}</button>
-        <button class="btn" @click="parse">{{ t('packet.parse') }}</button>
-      </div>
-      <textarea v-model="hex" class="hex mono" rows="3"></textarea>
-      <div v-for="(f, i) in frames" :key="i" class="frame">
-        <div class="fh">
-          <b class="mono">{{ f.messageId }}</b> {{ f.messageName }}
-          <span v-if="f.problems.length" class="bad">· {{ t('packet.problems') }}: {{ f.problems.join('；') }}</span>
+        <span v-else class="meta">{{ t('top.noDevice') }}</span>
+        <span class="caret">▾</span>
+        <div class="devmenu" v-if="menu" @click.stop>
+          <input class="in" v-model="menuQ" :placeholder="t('dev.search')" style="margin-bottom: 6px" />
+          <div v-for="d in menuList" :key="d.phone" @click="setCurrent(d.phone); menu = false">
+            <i class="dot" :class="d.status === 'online' ? '' : d.status === 'idle' ? 'off' : 'wait'" style="width: 8px; height: 8px; border-radius: 50%; background: var(--ok)"></i>
+            <b class="mono">{{ d.phone }}</b>
+            <span class="muted" style="font-size: 12px">{{ d.plate }} · {{ d.version }}</span>
+          </div>
+          <div v-if="!store.devices.length" @click="go('dev'); menu = false" class="muted">{{ t('top.addDevice') }}</div>
         </div>
-        <FieldTree :fields="f.fields" />
       </div>
-    </section>
+      <button class="btn" @click="toggleConn">
+        {{ !cur ? t('top.addDevice') : cur.status === 'idle' ? '▶ ' + t('top.connect') : '■ ' + t('top.disconnect') }}
+      </button>
+      <div class="spacer"></div>
+      <span v-if="!store.wsOpen" class="tag err">{{ t('core.offline') }}</span>
+      <div class="seg">
+        <button :class="{ on: locale === 'zh-CN' }" @click="setLang('zh-CN')">中文</button>
+        <button :class="{ on: locale === 'en' }" @click="setLang('en')">EN</button>
+      </div>
+      <button class="iconbtn" :title="t('set.theme')" @click="cycleTheme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg></button>
+    </header>
 
-    <p v-if="err" class="error">{{ err }}</p>
-  </main>
+    <nav class="nav">
+      <a v-for="n in nav" :key="n.page" :class="{ on: store.page === n.page }" @click="go(n.page)">
+        <svg viewBox="0 0 24 24"><path :d="n.icon" /></svg><span>{{ t('nav.' + n.page) }}</span>
+        <span class="badge" v-if="n.page === 'dev' && store.stats.total">{{ store.stats.online }}/{{ store.stats.total }}</span>
+      </a>
+      <div class="grow"></div>
+      <a :class="{ on: store.page === 'set' }" @click="go('set')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg><span>{{ t('nav.set') }}</span>
+      </a>
+      <div class="brandfoot"><img src="/logo.svg" alt="" /><span>{{ t('brandBy') }}</span></div>
+    </nav>
 
-  <footer>
-    <img src="/logo.svg" alt="" /> {{ t('brandBy') }} ·
-    <a href="https://wusim.xiaowuiot.com" target="_blank">{{ t('links.site') }}</a> ·
-    <a href="https://github.com/xiaowu-iot/wusim" target="_blank">GitHub</a> ·
-    <a href="https://learn.xiaowuiot.com" target="_blank">{{ t('links.learn') }}</a>
-  </footer>
+    <main>
+      <Workbench v-if="store.page === 'wb'" />
+      <Devices v-else-if="store.page === 'dev'" />
+      <Logs v-else-if="store.page === 'log'" />
+      <Coming v-else-if="store.page === 'sc'" :what="t('nav.sc')" />
+      <Coming v-else-if="store.page === 'rp'" :what="t('nav.rp')" />
+      <Settings v-else :health="health" :ui-load-ms="uiLoadMs" :upd="upd" :theme="theme" @theme="applyTheme" />
+    </main>
+
+    <footer class="foot" @click="go('log')">
+      <span class="stat"><b>{{ store.stats.online }}</b> {{ t('foot.online') }}</span>
+      <span class="stat"><b>{{ (store.stats.upRate + store.stats.downRate).toFixed(1) }}</b> {{ t('foot.rate') }}</span>
+      <span class="last" v-if="lastLog">
+        {{ t('foot.last') }} {{ fmtTime(lastLog.time) }} {{ lastLog.dir === 'up' ? '↑' : '↓' }} {{ lastLog.phone }} {{ lastLog.msgId }} {{ msgName(lastLog.msgId, lastLog.name) }}
+      </span>
+      <span class="last" v-else></span>
+      <span class="ver">Wusim {{ store.version }}</span>
+    </footer>
+  </div>
+  <div class="toast" :class="{ on: store.toast }">{{ store.toast }}</div>
 </template>

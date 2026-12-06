@@ -64,3 +64,127 @@ export function connectWs(onMessage: (m: Push) => void, onState: (open: boolean)
   }
   open()
 }
+
+// ---------------------------------------------------------------- 接口里的数据类型
+
+export type Field = {
+  name: string
+  offset: number
+  length: number
+  hex: string
+  value: string
+  problem: string | null
+  children: Field[]
+}
+
+export type Frame = {
+  messageId: string
+  messageName: string
+  direction: string
+  hex: string
+  rawHex: string
+  fields: Field[]
+  problems: string[]
+  notes: string[]
+}
+
+export type Device = {
+  phone: string
+  plate: string
+  version: string
+  host: string
+  port: number
+  reportInterval: number
+  heartbeatInterval: number
+  activeSafety: boolean
+  video: boolean
+  status: 'idle' | 'connecting' | 'registering' | 'authenticating' | 'online' | 'offline'
+  detail: string | null
+  since: number
+  onlineSince: number
+  up: number
+  down: number
+  lastMsgId: string | null
+  lastMsgName: string | null
+  lastAt: number
+}
+
+export type FleetStats = { total: number; online: number; upRate: number; downRate: number }
+
+export type Connection = { name: string; host: string; port: number; reportInterval: number; heartbeatInterval: number }
+
+export type LogEntry = {
+  id: number
+  time: number
+  phone: string
+  dir: 'up' | 'down'
+  msgId: string
+  name: string
+  serial: number
+  length: number
+  state: 'ok' | 'checksum' | 'short'
+  sum: Record<string, unknown>
+}
+
+export type Option = { value: string; i18n: string; name: string }
+export type Bit = { bit: number; i18n: string; name: string; auto?: boolean; versions?: string[] }
+export type Variant = { value: string; i18n: string; name: string; fields: FieldDef[] }
+export type FieldDef = {
+  key: string
+  i18n: string
+  name: string
+  type: 'number' | 'decimal' | 'text' | 'hex' | 'time' | 'select' | 'bits' | 'list' | 'variants'
+  def?: unknown
+  min?: number
+  max?: number
+  scale?: number
+  unit?: string
+  len?: number
+  lenByVersion?: Record<string, number>
+  versions?: string[]
+  help?: string
+  helpI18n?: string
+  options?: Option[]
+  size?: number
+  bits?: Bit[]
+  item?: FieldDef[]
+  variants?: Variant[]
+  readonly?: boolean
+}
+export type MessageDef = {
+  id: string
+  i18n: string
+  name: string
+  group: string
+  direction: string
+  versions: string[]
+  buildable: boolean
+  fields?: FieldDef[]
+}
+export type Catalog = {
+  protocol: string
+  versions: string[]
+  groups: { key: string; i18n: string; name: string }[]
+  messages: MessageDef[]
+}
+export type Values = Record<string, unknown>
+export type Parsed = {
+  messageId: string
+  realId: string
+  head: { version: string; phone: string; serial: number }
+  values: Values
+  problem: string | null
+}
+
+export type Health = {
+  version: string
+  edition: string
+  shell: string
+  java: string
+  os: string
+  startupMs: number
+  heapUsedMB: number
+  heapMaxMB: number
+  dataDir: string
+}
+export type Upd = { stage: string; component?: string; percent?: number; message?: string }
