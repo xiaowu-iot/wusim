@@ -1,5 +1,6 @@
 package io.github.xiaowuiot.wusim.engine.jt808;
 
+import io.github.xiaowuiot.wusim.engine.EngineListener;
 import io.github.xiaowuiot.protocol.adas.ActiveSafetyExtension;
 import io.github.xiaowuiot.protocol.adas.SafetyAlarm;
 import io.github.xiaowuiot.protocol.jt1078.Jt1078Extension;
@@ -73,6 +74,9 @@ public final class Terminal {
     private final FaultTiming timing;
     private final SimulatorStats stats;
     private final AuthCodeStore authCodes;
+    private final EngineListener listener;
+    /** 这次没连上或掉线的原因，报 OFFLINE 时带出去 */
+    private String problem;
     private final SplittableRandom random;
     private final BlockingQueue<TerminalEvent> inbox = new LinkedBlockingQueue<>(INBOX_CAPACITY);
     private final PriorityQueue<Timer> timers = new PriorityQueue<>();
@@ -135,6 +139,7 @@ public final class Terminal {
         this.timing = options.faultTiming();
         this.stats = context.stats();
         this.authCodes = context.authCodes();
+        this.listener = context.listener() == null ? EngineListener.NONE : context.listener();
         this.random = new SplittableRandom(profile.phone().hashCode() * 31L + profile.vehicleNo());
         // 疲劳驾驶场景：一直不停车，阈值和最小休息时间都压缩成几分钟；其他车按国标默认值
         boolean fatigue = profile.has(Fault.FATIGUE);
@@ -214,6 +219,7 @@ public final class Terminal {
         } catch (RuntimeException e) {
             log.error("{} 终端线程异常退出", profile.tag(), e);
         } finally {
+            status(EngineListener.Status.STOPPED, null);
             saveState();
             Jt808Link l = link;
             if (l != null) {
@@ -228,11 +234,14 @@ public final class Terminal {
      */
     private void session() throws InterruptedException {
         Jt808Link l;
+        problem = null;
+        status(EngineListener.Status.CONNECTING, options.server().toString());
         try {
-            l = Jt808Link.connect(context.bootstrap(), options.server(), profile, inbox, stats)
+            l = Jt808Link.connect(context.bootstrap(), options.server(), profile, inbox, stats, listener)
                     .get(CONNECT_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
         } catch (ExecutionException | TimeoutException e) {
             Throwable cause = e instanceof ExecutionException ? e.getCause() : e;
+            status(EngineListener.Status.OFFLINE, "连接平台 " + options.server() + " 失败：" + cause.getMessage());
             if (!connectFailureLogged) {
                 connectFailureLogged = true;
                 log.warn("{} 连接平台 {} 失败（{}），自动重试", profile.tag(), options.server(), cause.getMessage());
@@ -251,10 +260,14 @@ public final class Terminal {
             }
         } catch (LinkClosedException e) {
             log.debug("{} 握手过程中连接断开", profile.tag());
+            problem = "握手过程中连接断开";
         } finally {
             l.close();
             link = null;
             media.stopAll();
+            if (!stopped) {
+                status(EngineListener.Status.OFFLINE, problem != null ? problem : "连接断开");
+            }
         }
     }
 
@@ -313,18 +326,21 @@ public final class Terminal {
      * @return 鉴权码，失败返回 null
      */
     private String register(Jt808Link l) throws InterruptedException {
+        status(EngineListener.Status.REGISTERING, null);
         l.send(MessageId.REGISTER, new Register().setProvince((int) TerminalSettings.PROVINCE_ID)
                 .setCity((int) TerminalSettings.CITY_ID).setMakerId(TerminalProfile.MAKER_ID).setModel(TerminalProfile.MODEL)
                 .setTerminalId(profile.terminalId()).setPlateColor(TerminalProfile.PLATE_COLOR_BLUE).setPlate(profile.plate()));
         Optional<Jt808Message> m = await(l, msg -> msg.getMsgId() == MessageId.REGISTER_RESPONSE, RESPONSE_TIMEOUT);
         if (m.isEmpty()) {
             log.warn("{} 等注册应答超时", profile.tag());
+            problem = "等注册应答超时";
             return null;
         }
         RegisterResponse r = m.get().getBody();
         if (r.getResult() != RegisterResponse.SUCCESS || r.getAuthCode() == null || r.getAuthCode().isEmpty()) {
             log.warn("{} 注册失败：{}。平台上要先建好这台终端的档案（终端号 {}），或者打开自动注册", profile.tag(),
                     registerResult(r.getResult()), profile.phone());
+            problem = "注册失败：" + registerResult(r.getResult());
             return null;
         }
         authCodes.put(profile.phone(), r.getAuthCode());
@@ -339,12 +355,16 @@ public final class Terminal {
     }
 
     private Optional<GeneralResponse> sendAuth(Jt808Link l, String code) throws InterruptedException {
+        status(EngineListener.Status.AUTHENTICATING, null);
         // 2019 版鉴权要带 IMEI 和软件版本号
         l.send(MessageId.AUTH, l.version() == Jt808Version.V2019 ? new Auth(code, profile.imei(), firmware) : new Auth(code));
         Optional<Jt808Message> m = await(l, msg -> msg.getMsgId() == MessageId.PLATFORM_GENERAL_RESPONSE
                 && msg.<GeneralResponse>getBody().getReplyMsgId() == MessageId.AUTH, RESPONSE_TIMEOUT);
         if (m.isEmpty()) {
             log.warn("{} 等鉴权应答超时", profile.tag());
+            problem = "等鉴权应答超时";
+        } else if (!m.get().<GeneralResponse>getBody().isSuccess()) {
+            problem = "鉴权失败，平台回 " + m.get().<GeneralResponse>getBody().getResult();
         }
         return m.map(Jt808Message::getBody);
     }
@@ -355,6 +375,8 @@ public final class Terminal {
         long now = now();
         online = true;
         onlineSince = now;
+        problem = null;
+        status(EngineListener.Status.ONLINE, null);
         stats.online.incrementAndGet();
         log.info("{} {}（终端号 {}，{}，{}）", profile.tag(), everOnline ? "重新上线" : "上线", profile.phone(),
                 profile.describe(), snapshot.routeName());
@@ -376,6 +398,7 @@ public final class Terminal {
                 runTimers(now);
                 if (disconnectReason != null) {
                     log.info("{} {}", profile.tag(), disconnectReason);
+                    problem = disconnectReason;
                     disconnectReason = null;
                     return;
                 }
@@ -781,7 +804,7 @@ public final class Terminal {
 
     // ==================== 给 CommandHandler 和测试用的访问器 ====================
 
-    TerminalProfile profile() {
+    public TerminalProfile profile() {
         return profile;
     }
 
@@ -849,6 +872,36 @@ public final class Terminal {
      */
     void attach(Jt808Link l) {
         this.link = l;
+    }
+
+    /**
+     * 原样发一帧报文（报文工作台用）。不在线返回 false
+     */
+    public boolean sendWire(byte[] frame) {
+        Jt808Link l = link;
+        if (l == null || !online || !l.isActive()) {
+            return false;
+        }
+        l.sendWire(frame, listener);
+        return true;
+    }
+
+    /** 当前位置、速度、所在路线 */
+    public MotionSnapshot motionSnapshot() {
+        return snapshot;
+    }
+
+    /** 本地保存的鉴权码，没有返回 null */
+    public String authCode() {
+        return authCodes.get(profile.phone());
+    }
+
+    private void status(EngineListener.Status s, String detail) {
+        try {
+            listener.status(profile.phone(), s, detail);
+        } catch (RuntimeException ignored) {
+            // 监听方出错不影响终端
+        }
     }
 
     public boolean isOnline() {

@@ -14,7 +14,14 @@ import java.util.concurrent.Executor;
  *
  * @param bootstrap 已经设置好共享 EventLoopGroup 和 Channel 类型的模板，各连接 clone 后再加自己的 handler
  * @param offload   拍照、附件这类 CPU 活放到哪里跑（默认每个任务一个虚拟线程；测试里可以换成同步执行）
+ * @param listener  终端状态和收发报文往外报给谁（命令行模拟器不用，传 {@link EngineListener#NONE}）
  */
 public record SimulatorContext(SimulatorOptions options, SimulatorStats stats, AuthCodeStore authCodes,
-                               VehicleStateStore vehicleStates, Bootstrap bootstrap, RouteBook routes, Executor offload) {
+                               VehicleStateStore vehicleStates, Bootstrap bootstrap, RouteBook routes, Executor offload,
+                               EngineListener listener) {
+
+    public SimulatorContext(SimulatorOptions options, SimulatorStats stats, AuthCodeStore authCodes,
+                            VehicleStateStore vehicleStates, Bootstrap bootstrap, RouteBook routes, Executor offload) {
+        this(options, stats, authCodes, vehicleStates, bootstrap, routes, offload, EngineListener.NONE);
+    }
 }

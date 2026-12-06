@@ -1,5 +1,6 @@
 package io.github.xiaowuiot.wusim.engine.jt808;
 
+import io.github.xiaowuiot.wusim.engine.EngineListener;
 import io.github.xiaowuiot.protocol.jt808.Jt808Header;
 import io.github.xiaowuiot.protocol.jt808.Jt808Message;
 import io.github.xiaowuiot.protocol.jt808.Jt808Version;
@@ -62,10 +63,22 @@ public final class Jt808Link {
      */
     public static CompletableFuture<Jt808Link> connect(Bootstrap base, ServerAddress server, TerminalProfile profile,
                                                        BlockingQueue<TerminalEvent> inbox, SimulatorStats stats) {
+        return connect(base, server, profile, inbox, stats, EngineListener.NONE);
+    }
+
+    /**
+     * 同上；listener 不是 NONE 时在管道最前面加一个 {@link WireTap}，每一帧收发都报给它
+     */
+    public static CompletableFuture<Jt808Link> connect(Bootstrap base, ServerAddress server, TerminalProfile profile,
+                                                       BlockingQueue<TerminalEvent> inbox, SimulatorStats stats,
+                                                       EngineListener listener) {
         CompletableFuture<Jt808Link> result = new CompletableFuture<>();
         Bootstrap b = base.clone().handler(new ChannelInitializer<>() {
             @Override
             protected void initChannel(Channel ch) {
+                if (listener != EngineListener.NONE) {
+                    ch.pipeline().addLast(WireTap.NAME, new WireTap(profile.phone(), listener));
+                }
                 Jt808Codecs.addTo(ch.pipeline());
                 ch.pipeline().addLast("terminal", new InboxHandler(inbox, profile.tag()));
             }
@@ -152,6 +165,20 @@ public final class Jt808Link {
             channel.writeAndFlush(m, channel.voidPromise());
         } else {
             channel.write(m, channel.voidPromise());
+        }
+    }
+
+    /**
+     * 原样发一帧（调用方给的就是带首尾 7E、转义好的字节）：不经过消息编码和帧编码，直接从管道最前面写出去。
+     * 报文工作台「原样发送」「修正后发送」用
+     */
+    public void sendWire(byte[] frame, EngineListener listener) {
+        lastSentAt = System.currentTimeMillis();
+        stats.sent.increment();
+        // 从第一个处理器的上下文写，只会经过它前面的（没有），不会被帧编码器再转义一次；WireTap 自己也看不到，这里手动报
+        channel.pipeline().firstContext().writeAndFlush(Unpooled.wrappedBuffer(frame));
+        if (listener != EngineListener.NONE) {
+            listener.frame(phone, EngineListener.Direction.UP, frame);
         }
     }
 
