@@ -1,10 +1,19 @@
 package io.github.xiaowuiot.wusim.schema.jt808;
 
+import io.github.xiaowuiot.protocol.codec.util.ByteBufUtils;
 import io.github.xiaowuiot.protocol.codec.util.Checksums;
 import io.github.xiaowuiot.protocol.jt808.Jt808Header;
 import io.github.xiaowuiot.protocol.jt808.Jt808Message;
 import io.github.xiaowuiot.protocol.jt808.Jt808Version;
 import io.github.xiaowuiot.protocol.jt808.body.Auth;
+import io.github.xiaowuiot.protocol.jt808.body.CanBusData;
+import io.github.xiaowuiot.protocol.jt808.body.DriverInfo;
+import io.github.xiaowuiot.protocol.jt808.body.InfoBodies;
+import io.github.xiaowuiot.protocol.jt808.body.LinkBodies;
+import io.github.xiaowuiot.protocol.jt808.body.Multimedia;
+import io.github.xiaowuiot.protocol.jt808.body.RsaPublicKey;
+import io.github.xiaowuiot.protocol.jt808.body.SimpleBodies;
+import io.github.xiaowuiot.protocol.jt808.body.TerminalAttributes;
 import io.github.xiaowuiot.protocol.jt808.body.GeneralResponse;
 import io.github.xiaowuiot.protocol.jt808.body.Location;
 import io.github.xiaowuiot.protocol.jt808.body.LocationBatch;
@@ -75,7 +84,8 @@ public final class Jt808Forms {
                 throw new IllegalArgumentException("msgId：消息 ID 要 2 字节");
             }
             msgId = (mid[0] & 0xFF) << 8 | mid[1] & 0xFF;
-            body = v.hex("body");
+            List<Values> rows = v.list("rows");
+            body = rows.isEmpty() ? v.hex("body") : rows(rows);
         } else {
             msgId = Integer.parseInt(id.substring(2), 16);
             body = body(msgId, v, version, zone);
@@ -131,9 +141,199 @@ public final class Jt808Forms {
                 return new LocationBatch((int) v.num("batchType", 1, 0, 1), list);
             case 0x0900:
                 return new PassThrough((int) v.num("passType", 0xF0, 0, 255), v.hex("content"));
+            case 0x0005:
+                return new LinkBodies.ResendRequest((int) v.num("originalSerial", 0, 0, 65535), numbers(v, "packetNos", 65535)
+                        .stream().map(Long::intValue).toList());
+            case 0x0104: {
+                ByteBuf b = Unpooled.buffer();
+                b.writeShort((int) v.num("replySerial", 0, 0, 65535));
+                List<Values> params = v.list("params");
+                if (params.size() > 255) {
+                    throw new IllegalArgumentException("params：参数项最多 255 个");
+                }
+                b.writeByte(params.size());
+                for (Values p : params) {
+                    byte[] pid = p.hex("paramId");
+                    if (pid.length != 4) {
+                        throw new IllegalArgumentException("paramId：参数 ID 要 4 字节");
+                    }
+                    byte[] value = typed(p.str("paramType", "dword"), p, 0);
+                    if (value.length > 255) {
+                        throw new IllegalArgumentException("value：参数值超过 255 字节");
+                    }
+                    b.writeBytes(pid).writeByte(value.length).writeBytes(value);
+                }
+                return ByteBufUtil.getBytes(b);
+            }
+            case 0x0107: {
+                String iccid = v.str("iccid", "");
+                if (!iccid.matches("\\d{1,20}")) {
+                    throw new IllegalArgumentException("iccid：ICCID 只能是 20 位以内的数字");
+                }
+                return new TerminalAttributes().setTerminalType((int) v.num("terminalType", 0, 0, 65535))
+                        .setMakerId(v.str("makerId", "")).setModel(v.str("model", "")).setTerminalId(v.str("terminalId", ""))
+                        .setIccid(iccid).setHardwareVersion(v.str("hardwareVersion", "")).setFirmwareVersion(v.str("firmwareVersion", ""))
+                        .setGnssAttr((int) v.num("gnssAttr", 0, 0, 255)).setCommAttr((int) v.num("commAttr", 0, 0, 255));
+            }
+            case 0x0301:
+                return new InfoBodies.EventReport((int) v.num("eventId", 0, 0, 255));
+            case 0x0302:
+                return new InfoBodies.QuestionAnswer((int) v.num("replySerial", 0, 0, 65535), (int) v.num("answerId", 0, 0, 255));
+            case 0x0303:
+                return new byte[]{(byte) v.num("infoType", 0, 0, 255), (byte) v.num("subscribe", 1, 0, 1)};
+            case 0x0700: {
+                byte[] cmd = v.hex("command");
+                if (cmd.length != 1) {
+                    throw new IllegalArgumentException("command：命令字要 1 字节");
+                }
+                ByteBuf b = Unpooled.buffer();
+                b.writeShort((int) v.num("replySerial", 0, 0, 65535)).writeBytes(cmd).writeBytes(v.hex("data"));
+                return ByteBufUtil.getBytes(b);
+            }
+            case 0x0701:
+                return new SimpleBodies.Waybill(v.hex("content"));
+            case 0x0702: {
+                int status = (int) v.num("cardStatus", 1, 1, 2);
+                int read = (int) v.num("readResult", 0, 0, 255);
+                java.time.LocalDate valid = null;
+                if (status == 1 && read == 0) {
+                    try {
+                        valid = java.time.LocalDate.parse(v.str("validUntil", "").trim());
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("validUntil：证件有效期格式应为 yyyy-MM-dd");
+                    }
+                }
+                return new DriverInfo(status, time(v, zone), read, v.str("driverName", ""), v.str("certNo", ""),
+                        v.str("authority", ""), valid, v.str("idCard", ""));
+            }
+            case 0x0705: {
+                String rt = v.str("receiveTime", "").trim();
+                if (!rt.matches("\\d{1,10}")) {
+                    throw new IllegalArgumentException("receiveTime：接收时间是 10 位以内的数字（hhmmss + 4 位毫秒）");
+                }
+                List<CanBusData.Item> items = new ArrayList<>();
+                for (Values c : v.list("canItems")) {
+                    byte[] cid = c.hex("canId");
+                    byte[] data = c.hex("canData");
+                    if (cid.length != 4 || data.length != 8) {
+                        throw new IllegalArgumentException("canItems：CAN ID 要 4 字节、数据要 8 字节");
+                    }
+                    items.add(new CanBusData.Item(Unpooled.wrappedBuffer(cid).readUnsignedInt(), data));
+                }
+                return new CanBusData(pad(rt, 10), items);
+            }
+            case 0x0800:
+                return new Multimedia.Event(v.num("mediaId", 1), (int) v.num("mediaType", 0, 0, 255),
+                        (int) v.num("mediaFormat", 0, 0, 255), (int) v.num("mediaEvent", 0, 0, 255), (int) v.num("channel", 1, 0, 255));
+            case 0x0801:
+                return new Multimedia.Data(v.num("mediaId", 1), (int) v.num("mediaType", 0, 0, 255),
+                        (int) v.num("mediaFormat", 0, 0, 255), (int) v.num("mediaEvent", 0, 0, 255), (int) v.num("channel", 1, 0, 255),
+                        location(v, zone), v.hex("mediaData"));
+            case 0x0805: {
+                int result = (int) v.num("cameraResult", 0, 0, 255);
+                return new Multimedia.CameraResponse((int) v.num("replySerial", 0, 0, 65535), result,
+                        result == 0 ? numbers(v, "mediaIds", 0xFFFFFFFFL) : List.of());
+            }
+            case 0x0901: {
+                byte[] c = gzip(v.hex("content"));
+                ByteBuf b = Unpooled.buffer();
+                b.writeInt(c.length).writeBytes(c);
+                return ByteBufUtil.getBytes(b);
+            }
+            case 0x0A00: {
+                byte[] n = v.hex("rsaN");
+                if (n.length != 128) {
+                    throw new IllegalArgumentException("rsaN：RSA 公钥 n 要 128 字节");
+                }
+                return new RsaPublicKey(v.num("rsaE", 65537), n);
+            }
             default:
                 throw new IllegalArgumentException(String.format("0x%04X 还没有表单，请用「自定义」按十六进制拼", id));
         }
+    }
+
+    /** 时间字段：空表示 zone 时区的「现在」 */
+    static LocalDateTime time(Values v, ZoneId zone) {
+        String t = v.str("time", "").trim();
+        if (t.isEmpty()) {
+            return LocalDateTime.now(zone).withNano(0);
+        }
+        try {
+            return LocalDateTime.parse(t, TIME);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("time：时间格式应为 yyyy-MM-dd HH:mm:ss（" + t + "）");
+        }
+    }
+
+    /** 逗号分隔的数字列表 */
+    static List<Long> numbers(Values v, String key, long max) {
+        List<Long> out = new ArrayList<>();
+        for (String s : v.str(key, "").split("[,，\\s]+")) {
+            if (s.isBlank()) {
+                continue;
+            }
+            try {
+                long n = Long.parseLong(s.trim());
+                if (n < 0 || n > max) {
+                    throw new NumberFormatException();
+                }
+                out.add(n);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException(key + "：「" + s + "」不是 0 ~ " + max + " 的数字");
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 按类型把 value 编成字节：byte / word / dword / bcd / string(GBK) / bytes(十六进制)
+     *
+     * @param len BCD、STRING 的固定长度，0 表示按内容
+     */
+    static byte[] typed(String type, Values v, int len) {
+        ByteBuf b = Unpooled.buffer();
+        switch (type) {
+            case "byte" -> b.writeByte((int) v.num("value", 0, 0, 255));
+            case "word" -> b.writeShort((int) v.num("value", 0, 0, 65535));
+            case "dword" -> b.writeInt((int) v.num("value", 0, 0, 0xFFFFFFFFL));
+            case "bcd" -> {
+                String d = v.str("value", "").trim();
+                if (!d.matches("\\d*")) {
+                    throw new IllegalArgumentException("value：BCD 只能是数字（" + d + "）");
+                }
+                int n = len > 0 ? len : (d.length() + 1) / 2;
+                b.writeBytes(HexFormat.of().parseHex(pad(d, n * 2).substring(Math.max(0, pad(d, n * 2).length() - n * 2))));
+            }
+            case "string" -> {
+                byte[] s = v.str("value", "").getBytes(java.nio.charset.Charset.forName("GBK"));
+                b.writeBytes(s, 0, len > 0 ? Math.min(len, s.length) : s.length);
+                if (len > s.length) {
+                    b.writeZero(len - s.length);
+                }
+            }
+            case "bytes" -> b.writeBytes(v.hex("value"));
+            default -> throw new IllegalArgumentException("type：不认识的类型 " + type);
+        }
+        return ByteBufUtil.getBytes(b);
+    }
+
+    /** 自定义消息按字段拼 */
+    private static byte[] rows(List<Values> rows) {
+        ByteBuf b = Unpooled.buffer();
+        int i = 1;
+        for (Values r : rows) {
+            try {
+                b.writeBytes(typed(r.str("rowType", "byte"), r, (int) r.num("rowLen", 0, 0, 1023)));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("rows：第 " + i + " 行 " + e.getMessage());
+            }
+            i++;
+        }
+        return ByteBufUtil.getBytes(b);
+    }
+
+    private static String pad(String s, int width) {
+        return s.length() >= width ? s : "0".repeat(width - s.length()) + s;
     }
 
     static Location location(Values v, ZoneId zone) {
@@ -146,17 +346,7 @@ public final class Jt808Forms {
         if (speed < 0 || speed > 6553.5) {
             throw new IllegalArgumentException("speed：速度超出范围 0 ~ 6553.5");
         }
-        String t = v.str("time", "").trim();
-        LocalDateTime time;
-        if (t.isEmpty()) {
-            time = LocalDateTime.now(zone).withNano(0);
-        } else {
-            try {
-                time = LocalDateTime.parse(t, TIME);
-            } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException("time：时间格式应为 yyyy-MM-dd HH:mm:ss（" + t + "）");
-            }
-        }
+        LocalDateTime time = time(v, zone);
         Location l = new Location().setAlarm(v.num("alarm", 0) & 0xFFFFFFFFL).setStatus(v.num("status", 0) & 0xFFFFFFFFL)
                 .setLatitude(lat).setLongitude(lng).setAltitude((int) v.num("altitude", 0, 0, 65535)).setSpeed(speed)
                 .setDirection((int) v.num("direction", 0, 0, 359)).setTime(time);
@@ -336,6 +526,125 @@ public final class Jt808Forms {
                     body.readBytes(c);
                     m.put("content", HEX.formatHex(c));
                 }
+                case 0x0005 -> {
+                    m.put("originalSerial", body.readUnsignedShort());
+                    int n = h.isV2019() ? body.readUnsignedShort() : body.readUnsignedByte();
+                    List<String> nos = new ArrayList<>();
+                    for (int i = 0; i < n; i++) {
+                        nos.add(String.valueOf(body.readUnsignedShort()));
+                    }
+                    m.put("packetNos", String.join(",", nos));
+                }
+                case 0x0104 -> {
+                    m.put("replySerial", body.readUnsignedShort());
+                    int n = body.readUnsignedByte();
+                    List<Map<String, Object>> params = new ArrayList<>();
+                    for (int i = 0; i < n; i++) {
+                        Map<String, Object> p = new LinkedHashMap<>();
+                        p.put("paramId", String.format("%08X", body.readUnsignedInt()));
+                        byte[] val = new byte[body.readUnsignedByte()];
+                        body.readBytes(val);
+                        guessType(val, p);
+                        params.add(p);
+                    }
+                    m.put("params", params);
+                }
+                case 0x0107 -> {
+                    boolean v19 = h.isV2019();
+                    m.put("terminalType", body.readUnsignedShort());
+                    m.put("makerId", str(body, v19 ? 11 : 5));
+                    m.put("model", str(body, v19 ? 30 : 20));
+                    m.put("terminalId", str(body, v19 ? 30 : 7));
+                    m.put("iccid", bcd(body, 10));
+                    m.put("hardwareVersion", byteLenStr(body));
+                    m.put("firmwareVersion", byteLenStr(body));
+                    m.put("gnssAttr", (int) body.readUnsignedByte());
+                    m.put("commAttr", (int) body.readUnsignedByte());
+                }
+                case 0x0301 -> m.put("eventId", (int) body.readUnsignedByte());
+                case 0x0302 -> {
+                    m.put("replySerial", body.readUnsignedShort());
+                    m.put("answerId", (int) body.readUnsignedByte());
+                }
+                case 0x0303 -> {
+                    m.put("infoType", (int) body.readUnsignedByte());
+                    m.put("subscribe", String.valueOf(body.readUnsignedByte()));
+                }
+                case 0x0700 -> {
+                    m.put("replySerial", body.readUnsignedShort());
+                    m.put("command", String.format("%02X", body.readUnsignedByte()));
+                    m.put("data", HEX.formatHex(rest(body)));
+                }
+                case 0x0701, 0x0901 -> {
+                    int len = body.readInt();
+                    if (len < 0 || len != body.readableBytes()) {
+                        throw new IllegalArgumentException("内容长度写的是 " + len + "，实际 " + body.readableBytes() + " 字节");
+                    }
+                    byte[] c = rest(body);
+                    m.put("content", HEX.formatHex(msgId == 0x0901 ? gunzip(c) : c));
+                }
+                case 0x0702 -> {
+                    int status = body.readUnsignedByte();
+                    m.put("cardStatus", String.valueOf(status));
+                    m.put("time", bcdTime(body));
+                    if (status == 1) {
+                        int read = body.readUnsignedByte();
+                        m.put("readResult", String.valueOf(read));
+                        if (read == 0) {
+                            m.put("driverName", byteLenStr(body));
+                            m.put("certNo", str(body, 20));
+                            m.put("authority", byteLenStr(body));
+                            String d = bcd(body, 4);
+                            m.put("validUntil", d.substring(0, 4) + "-" + d.substring(4, 6) + "-" + d.substring(6, 8));
+                            if (h.isV2019()) {
+                                m.put("idCard", str(body, 20));
+                            }
+                        }
+                    }
+                }
+                case 0x0705 -> {
+                    int n = body.readUnsignedShort();
+                    m.put("receiveTime", bcd(body, 5));
+                    List<Map<String, Object>> items = new ArrayList<>();
+                    for (int i = 0; i < n; i++) {
+                        Map<String, Object> c = new LinkedHashMap<>();
+                        c.put("canId", String.format("%08X", body.readUnsignedInt()));
+                        byte[] d = new byte[8];
+                        body.readBytes(d);
+                        c.put("canData", HEX.formatHex(d));
+                        items.add(c);
+                    }
+                    m.put("canItems", items);
+                }
+                case 0x0800, 0x0801 -> {
+                    m.put("mediaId", body.readUnsignedInt());
+                    m.put("mediaType", String.valueOf(body.readUnsignedByte()));
+                    m.put("mediaFormat", String.valueOf(body.readUnsignedByte()));
+                    m.put("mediaEvent", String.valueOf(body.readUnsignedByte()));
+                    m.put("channel", (int) body.readUnsignedByte());
+                    if (msgId == 0x0801) {
+                        readLocation(body.readSlice(28), m);
+                        m.remove("extras");
+                        m.put("mediaData", HEX.formatHex(rest(body)));
+                    }
+                }
+                case 0x0805 -> {
+                    m.put("replySerial", body.readUnsignedShort());
+                    int result = body.readUnsignedByte();
+                    m.put("cameraResult", String.valueOf(result));
+                    List<String> ids = new ArrayList<>();
+                    if (result == 0) {
+                        int n = body.readUnsignedShort();
+                        for (int i = 0; i < n; i++) {
+                            ids.add(String.valueOf(body.readUnsignedInt()));
+                        }
+                    }
+                    m.put("mediaIds", String.join(",", ids));
+                }
+                case 0x0A00 -> {
+                    m.put("rsaE", body.readUnsignedInt());
+                    m.put("rsaN", HEX.formatHex(rest(body)));
+                }
                 default -> {
                     return custom(h, realId, bodyBytes, null);
                 }
@@ -481,6 +790,102 @@ public final class Jt808Forms {
         raw.put("rawId", String.format("%02X", id));
         raw.put("rawValue", HEX.formatHex(v));
         return raw;
+    }
+
+    private static final java.nio.charset.Charset GBK = java.nio.charset.Charset.forName("GBK");
+
+    private static String str(ByteBuf b, int len) {
+        return ByteBufUtils.readString(b, len, GBK);
+    }
+
+    private static String byteLenStr(ByteBuf b) {
+        return ByteBufUtils.readByteLengthString(b, GBK);
+    }
+
+    private static String bcd(ByteBuf b, int len) {
+        byte[] d = new byte[len];
+        b.readBytes(d);
+        return HEX.formatHex(d);
+    }
+
+    private static String bcdTime(ByteBuf b) {
+        String d = bcd(b, 6);
+        return "20" + d.substring(0, 2) + "-" + d.substring(2, 4) + "-" + d.substring(4, 6) + " "
+                + d.substring(6, 8) + ":" + d.substring(8, 10) + ":" + d.substring(10, 12);
+    }
+
+    private static byte[] gzip(byte[] data) {
+        try {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            try (java.util.zip.GZIPOutputStream z = new java.util.zip.GZIPOutputStream(bo)) {
+                z.write(data);
+            }
+            return bo.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static byte[] gunzip(byte[] data) {
+        try (java.util.zip.GZIPInputStream z = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(data))) {
+            return z.readAllBytes();
+        } catch (java.io.IOException e) {
+            throw new IllegalArgumentException("GZIP 解压失败：" + e.getMessage());
+        }
+    }
+
+    private static byte[] rest(ByteBuf b) {
+        byte[] r = new byte[b.readableBytes()];
+        b.readBytes(r);
+        return r;
+    }
+
+    /** 参数值没有类型信息：1/2/4 字节当整数，能打印的当文本，其他按十六进制。再生成时字节不变 */
+    private static void guessType(byte[] v, Map<String, Object> p) {
+        ByteBuf b = Unpooled.wrappedBuffer(v);
+        switch (v.length) {
+            case 1 -> {
+                p.put("paramType", "byte");
+                p.put("value", String.valueOf(b.readUnsignedByte()));
+            }
+            case 2 -> {
+                p.put("paramType", "word");
+                p.put("value", String.valueOf(b.readUnsignedShort()));
+            }
+            case 4 -> {
+                p.put("paramType", "dword");
+                p.put("value", String.valueOf(b.readUnsignedInt()));
+            }
+            default -> {
+                String s = new String(v, GBK);
+                boolean text = v.length > 0 && v[v.length - 1] != 0 && s.chars().noneMatch(c -> c < 0x20 || c == 0xFFFD)
+                        && java.util.Arrays.equals(s.getBytes(GBK), v);
+                p.put("paramType", text ? "string" : "bytes");
+                p.put("value", text ? s : HEX.formatHex(v));
+            }
+        }
+    }
+
+    // ================================================================ 换终端号和流水号
+
+    /**
+     * 把一帧的终端号、流水号换掉，长度、校验、转义重新算（「换成当前设备的」后发送）。消息体原样保留
+     */
+    public static byte[] retarget(byte[] wire, String phone, int serial) {
+        byte[] u = unescape(strip(wire));
+        if (u.length < 13) {
+            throw new IllegalArgumentException("报文太短，不是完整的 808 帧");
+        }
+        ByteBuf all = Unpooled.wrappedBuffer(u, 0, u.length - 1);
+        Jt808Header h = Jt808Header.read(all);
+        if (phone == null || !phone.matches("\\d{1,20}") || !h.isV2019() && phone.length() > 12) {
+            throw new IllegalArgumentException("终端号 " + phone + " 放不进这个版本的消息头");
+        }
+        h.setPhone(phone);
+        h.setSerialNo(serial & 0xFFFF);
+        ByteBuf plain = Unpooled.buffer();
+        Jt808MessageEncoder.encode(new Jt808Message(h, rest(all)), plain);
+        return wrap(plain);
     }
 
     // ================================================================ 修正

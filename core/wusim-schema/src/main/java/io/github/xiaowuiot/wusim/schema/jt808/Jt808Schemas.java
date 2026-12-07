@@ -94,10 +94,127 @@ public final class Jt808Schemas {
                 FieldDef.of("passType", "number", "jt808.f.passType", "透传消息类型").range(0, 255).def(0xF0)
                         .help("jt808.h.passType", "0x00 GNSS 详细定位数据、0x0B 道路运输证 IC 卡、0x41 串口 1、0x42 串口 2、0xF0~0xFF 自定义"),
                 FieldDef.of("content", "hex", "jt808.f.content", "透传内容").def("01020304"));
+        put("0x0005", "mgmt", ALL,
+                FieldDef.of("originalSerial", "number", "jt808.f.originalSerial", "原始消息流水号").range(0, 65535).def(1),
+                FieldDef.of("packetNos", "text", "jt808.f.packetNos", "重传包序号").def("1,2")
+                        .help("jt808.h.packetNos", "逗号分隔；2019 版包数是 WORD，之前是 BYTE"));
+        put("0x0104", "mgmt", ALL,
+                FieldDef.of("replySerial", "number", "jt808.f.replySerial", "应答流水号").range(0, 65535).def(1),
+                FieldDef.of("params", "list", "jt808.f.params", "参数项").item(
+                        FieldDef.of("paramId", "hex", "jt808.f.paramId", "参数 ID").len(4).def("00000001"),
+                        FieldDef.of("paramType", "select", "jt808.f.paramType", "类型").def("dword")
+                                .option("byte", "jt808.o.paramType.byte", "BYTE").option("word", "jt808.o.paramType.word", "WORD")
+                                .option("dword", "jt808.o.paramType.dword", "DWORD").option("string", "jt808.o.paramType.string", "STRING")
+                                .option("bytes", "jt808.o.paramType.bytes", "BYTE[n]（十六进制）"),
+                        FieldDef.of("value", "text", "jt808.f.paramValue", "参数值").def("30"))
+                        .def(List.of(Map.of("paramId", "00000001", "paramType", "dword", "value", "30"),
+                                Map.of("paramId", "00000029", "paramType", "dword", "value", "10"),
+                                Map.of("paramId", "00000013", "paramType", "string", "value", "127.0.0.1"))));
+        put("0x0107", "mgmt", List.of("2013", "2019"),
+                FieldDef.of("terminalType", "bits", "jt808.f.terminalType", "终端类型").size(16).def(0b0000_0000_0000_0110)
+                        .bit(0, "jt808.tt.0", "客运车辆").bit(1, "jt808.tt.1", "危险品车辆").bit(2, "jt808.tt.2", "普通货运")
+                        .bit(3, "jt808.tt.3", "出租车辆").bit(6, "jt808.tt.6", "硬盘录像").bit(7, "jt808.tt.7", "分体机"),
+                FieldDef.of("makerId", "text", "jt808.f.makerId", "制造商 ID").lenByVersion(5, 5, 11).def("XWSIM"),
+                FieldDef.of("model", "text", "jt808.f.model", "终端型号").lenByVersion(20, 20, 30).def("VHSIM808"),
+                FieldDef.of("terminalId", "text", "jt808.f.terminalId", "终端 ID").lenByVersion(7, 7, 30).def("S000001"),
+                FieldDef.of("iccid", "text", "jt808.f.iccid", "SIM 卡 ICCID").len(10).def("89860000000000000001")
+                        .help("jt808.h.iccid", "BCD 10 字节，20 位数字"),
+                FieldDef.of("hardwareVersion", "text", "jt808.f.hardwareVersion", "硬件版本号").def("H1.0"),
+                FieldDef.of("firmwareVersion", "text", "jt808.f.firmwareVersion", "固件版本号").def("V1.0.0"),
+                FieldDef.of("gnssAttr", "bits", "jt808.f.gnssAttr", "GNSS 模块属性").size(8).def(0b0011)
+                        .bit(0, "jt808.gnss.0", "GPS").bit(1, "jt808.gnss.1", "北斗").bit(2, "jt808.gnss.2", "GLONASS")
+                        .bit(3, "jt808.gnss.3", "Galileo"),
+                FieldDef.of("commAttr", "bits", "jt808.f.commAttr", "通信模块属性").size(8).def(0b0010_0000)
+                        .bit(0, "jt808.comm.0", "GPRS").bit(1, "jt808.comm.1", "CDMA").bit(2, "jt808.comm.2", "TD-SCDMA")
+                        .bit(3, "jt808.comm.3", "WCDMA").bit(4, "jt808.comm.4", "CDMA2000").bit(5, "jt808.comm.5", "TD-LTE")
+                        .bit(7, "jt808.comm.7", "其他"));
+        put("0x0301", "other", List.of("2011", "2013"),
+                FieldDef.of("eventId", "number", "jt808.f.eventId", "事件 ID").range(0, 255).def(1));
+        put("0x0302", "other", List.of("2011", "2013"),
+                FieldDef.of("replySerial", "number", "jt808.f.replySerial", "应答流水号").range(0, 65535).def(1),
+                FieldDef.of("answerId", "number", "jt808.f.answerId", "答案 ID").range(0, 255).def(1));
+        put("0x0303", "other", List.of("2011", "2013"),
+                FieldDef.of("infoType", "number", "jt808.f.infoType", "信息类型").range(0, 255).def(1),
+                FieldDef.of("subscribe", "select", "jt808.f.subscribe", "点播/取消").def("1")
+                        .option("0", "jt808.o.subscribe.0", "取消").option("1", "jt808.o.subscribe.1", "点播"));
+        put("0x0700", "other", ALL,
+                FieldDef.of("replySerial", "number", "jt808.f.replySerial", "应答流水号").range(0, 65535).def(1),
+                FieldDef.of("command", "hex", "jt808.f.recorderCommand", "命令字").len(1).def("01"),
+                FieldDef.of("data", "hex", "jt808.f.recorderData", "数据块").def("AA75010000000000"));
+        put("0x0701", "other", ALL,
+                FieldDef.of("content", "hex", "jt808.f.waybill", "电子运单内容").def("01020304"));
+        put("0x0702", "other", List.of("2013", "2019"),
+                FieldDef.of("cardStatus", "select", "jt808.f.cardStatus", "状态").def("1")
+                        .option("1", "jt808.o.cardStatus.1", "插卡（上班）").option("2", "jt808.o.cardStatus.2", "拔卡（下班）"),
+                FieldDef.of("time", "time", "jt808.f.time", "时间").def(""),
+                FieldDef.of("readResult", "select", "jt808.f.readResult", "IC 卡读取结果").def("0")
+                        .option("0", "jt808.o.readResult.0", "读卡成功").option("1", "jt808.o.readResult.1", "卡片密钥认证未通过")
+                        .option("2", "jt808.o.readResult.2", "卡片已被锁定").option("3", "jt808.o.readResult.3", "卡片被拔出")
+                        .option("4", "jt808.o.readResult.4", "数据校验错误"),
+                FieldDef.of("driverName", "text", "jt808.f.driverName", "驾驶员姓名").def("张三"),
+                FieldDef.of("certNo", "text", "jt808.f.certNo", "从业资格证编码").len(20).def("440300198801010000"),
+                FieldDef.of("authority", "text", "jt808.f.authority", "发证机构").def("深圳市交通运输局"),
+                FieldDef.of("validUntil", "text", "jt808.f.validUntil", "证件有效期").def("2030-12-31")
+                        .help("jt808.h.validUntil", "yyyy-MM-dd"),
+                FieldDef.of("idCard", "text", "jt808.f.idCard", "驾驶员身份证号").len(20).versions("2019").def("440300198801010000"));
+        put("0x0705", "loc", List.of("2013", "2019"),
+                FieldDef.of("receiveTime", "text", "jt808.f.receiveTime", "接收时间").def("1020300000")
+                        .help("jt808.h.receiveTime", "hhmmssmsms，BCD 5 字节：时分秒 + 毫秒（4 位）"),
+                FieldDef.of("canItems", "list", "jt808.f.canItems", "CAN 数据项").item(
+                        FieldDef.of("canId", "hex", "jt808.f.canId", "CAN ID（含通道、帧类型位）").len(4).def("18FEF100"),
+                        FieldDef.of("canData", "hex", "jt808.f.canData", "数据").len(8).def("0102030405060708"))
+                        .def(List.of(Map.of("canId", "18FEF100", "canData", "0102030405060708"))));
+        put("0x0800", "media", ALL, mediaHead());
+        List<FieldDef> media = new ArrayList<>(List.of(mediaHead()));
+        media.addAll(locationFields().stream().filter(f -> !f.key.equals("extras")).toList());
+        media.add(FieldDef.of("mediaData", "hex", "jt808.f.mediaData", "多媒体数据包").def("FFD8FFE000104A464946"));
+        put("0x0801", "media", List.of("2013", "2019"), media.toArray(FieldDef[]::new));
+        put("0x0805", "media", ALL,
+                FieldDef.of("replySerial", "number", "jt808.f.replySerial", "应答流水号").range(0, 65535).def(1),
+                FieldDef.of("cameraResult", "select", "jt808.f.cameraResult", "结果").def("0")
+                        .option("0", "jt808.o.cameraResult.0", "成功").option("1", "jt808.o.cameraResult.1", "失败")
+                        .option("2", "jt808.o.cameraResult.2", "通道不支持"),
+                FieldDef.of("mediaIds", "text", "jt808.f.mediaIds", "多媒体 ID 列表").def("1,2")
+                        .help("jt808.h.mediaIds", "逗号分隔，结果为成功时才发送"));
+        put("0x0901", "other", ALL,
+                FieldDef.of("content", "hex", "jt808.f.compressed", "要压缩的数据").def("0102030405060708")
+                        .help("jt808.h.compressed", "填压缩前的十六进制，工具用 GZIP 压缩后发送"));
+        put("0x0A00", "other", List.of("2013", "2019"),
+                FieldDef.of("rsaE", "number", "jt808.f.rsaE", "RSA 公钥 e").range(0, 4294967295L).def(65537),
+                FieldDef.of("rsaN", "hex", "jt808.f.rsaN", "RSA 公钥 n").len(128).def("00".repeat(127) + "01"));
         defs.put(CUSTOM, new MessageDef(CUSTOM, "jt808.m.custom", "自定义消息", "custom", "up", ALL, true, List.of(
                 FieldDef.of("msgId", "hex", "jt808.f.msgId", "消息 ID").len(2).def("0F01"),
                 FieldDef.of("body", "hex", "jt808.f.body", "消息体").def("")
-                        .help("jt808.h.body", "直接写消息体的十六进制，工具加消息头、转义和校验"))));
+                        .help("jt808.h.body", "直接写消息体的十六进制，工具加消息头、转义和校验"),
+                FieldDef.of("rows", "list", "jt808.f.rows", "按字段拼").help("jt808.h.rows", "有字段时按字段拼，忽略上面的十六进制")
+                        .item(FieldDef.of("rowType", "select", "jt808.f.rowType", "类型").def("word")
+                                        .option("byte", "jt808.o.paramType.byte", "BYTE").option("word", "jt808.o.paramType.word", "WORD")
+                                        .option("dword", "jt808.o.paramType.dword", "DWORD").option("bcd", "jt808.o.rowType.bcd", "BCD[n]")
+                                        .option("string", "jt808.o.rowType.string", "STRING（GBK）")
+                                        .option("bytes", "jt808.o.paramType.bytes", "BYTE[n]（十六进制）"),
+                                FieldDef.of("rowLen", "number", "jt808.f.rowLen", "长度 n").range(0, 1023).def(0)
+                                        .help("jt808.h.rowLen", "BCD、STRING 的固定字节数，0 表示按内容"),
+                                FieldDef.of("value", "text", "jt808.f.rowValue", "值").def("1"))
+                        .def(List.of()))));
+    }
+
+    private static FieldDef[] mediaHead() {
+        return new FieldDef[]{
+                FieldDef.of("mediaId", "number", "jt808.f.mediaId", "多媒体数据 ID").range(1, 4294967295L).def(1),
+                FieldDef.of("mediaType", "select", "jt808.f.mediaType", "多媒体类型").def("0")
+                        .option("0", "jt808.o.mediaType.0", "图像").option("1", "jt808.o.mediaType.1", "音频")
+                        .option("2", "jt808.o.mediaType.2", "视频"),
+                FieldDef.of("mediaFormat", "select", "jt808.f.mediaFormat", "编码格式").def("0")
+                        .option("0", "jt808.o.mediaFormat.0", "JPEG").option("1", "jt808.o.mediaFormat.1", "TIF")
+                        .option("2", "jt808.o.mediaFormat.2", "MP3").option("3", "jt808.o.mediaFormat.3", "WAV")
+                        .option("4", "jt808.o.mediaFormat.4", "WMV"),
+                FieldDef.of("mediaEvent", "select", "jt808.f.mediaEvent", "事件项编码").def("0")
+                        .option("0", "jt808.o.mediaEvent.0", "平台下发指令").option("1", "jt808.o.mediaEvent.1", "定时动作")
+                        .option("2", "jt808.o.mediaEvent.2", "抢劫报警触发").option("3", "jt808.o.mediaEvent.3", "碰撞侧翻报警触发")
+                        .option("4", "jt808.o.mediaEvent.4", "门开拍照").option("5", "jt808.o.mediaEvent.5", "门关拍照")
+                        .option("6", "jt808.o.mediaEvent.6", "车门由开变关，时速从小于 20 公里到超过 20 公里")
+                        .option("7", "jt808.o.mediaEvent.7", "定距拍照"),
+                FieldDef.of("channel", "number", "jt808.f.channel", "通道 ID").range(0, 255).def(1)};
     }
 
     private void put(String id, String group, List<String> versions, FieldDef... fields) {

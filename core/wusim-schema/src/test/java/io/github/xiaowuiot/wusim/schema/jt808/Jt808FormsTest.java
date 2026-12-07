@@ -107,6 +107,32 @@ class Jt808FormsTest {
     }
 
     @Test
+    void customRowsAreComposedInOrder() {
+        byte[] wire = Jt808Forms.build("custom", new Jt808Forms.Head("2013", "13800000001", 3), new Values(Map.of(
+                "msgId", "0F01", "body", "FFFF",
+                "rows", List.of(Map.of("rowType", "byte", "value", "1"), Map.of("rowType", "word", "value", "0x0203"),
+                        Map.of("rowType", "dword", "value", "4"), Map.of("rowType", "bcd", "rowLen", 3, "value", "1234"),
+                        Map.of("rowType", "string", "rowLen", 4, "value", "AB"), Map.of("rowType", "bytes", "value", "0A0B")))), BJ);
+        Jt808Forms.Parsed p = Jt808Forms.parse(wire);
+        // 有字段时忽略十六进制消息体
+        assertThat(p.values()).containsEntry("body", "01" + "0203" + "00000004" + "001234" + "41420000" + "0A0B");
+    }
+
+    @Test
+    void retargetReplacesPhoneAndSerialAndKeepsBody() {
+        Map<String, Object> v = new LinkedHashMap<>(Jt808Schemas.locationDefaults());
+        v.put("time", "2026-12-06 08:00:00");
+        byte[] wire = Jt808Forms.build("0x0200", new Jt808Forms.Head("2013", "13800000001", 5), new Values(v), BJ);
+        byte[] moved = Jt808Forms.retarget(wire, "13900000009", 77);
+        Jt808Forms.Parsed p = Jt808Forms.parse(moved);
+        assertThat(p.head().phone()).isEqualTo("013900000009");
+        assertThat(p.head().serial()).isEqualTo(77);
+        assertThat(p.values()).isEqualTo(Jt808Forms.parse(wire).values());
+        assertThat(inspector.inspect(moved).get(0).getProblems()).isEmpty();
+        assertThatThrownBy(() -> Jt808Forms.retarget(wire, "13900000009123", 1)).hasMessageContaining("放不进");
+    }
+
+    @Test
     void brokenBodyIsReportedAndFallsBackToHex() {
         // 0x0200 消息体只有 4 字节
         byte[] wire = Jt808Forms.build("custom", new Jt808Forms.Head("2013", "13800000001", 3),
