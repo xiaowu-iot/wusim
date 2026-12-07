@@ -201,6 +201,78 @@ class CoreApiTest {
         });
     }
 
+    /**
+     * M3：应答规则改了马上生效、套用故障场景、32960 车辆、定时任务
+     */
+    @Test
+    @Timeout(90)
+    void repliesScenariosGbAndTasks() throws Exception {
+        int gbPort;
+        try (ServerSocket s = new ServerSocket(0)) {
+            gbPort = s.getLocalPort();
+        }
+        var gb = io.github.xiaowuiot.protocol.gb32960.server.Gb32960Server.builder().port(gbPort).bindAddress("127.0.0.1").build();
+        gb.start();
+        try {
+            post("/api/connection", Map.of("host", "127.0.0.1", "port", platformPort, "reportInterval", 60));
+            post("/api/devices/create", Map.of("phone", "13600000001", "plate", "粤D0001", "version", "2013", "online", true));
+            JsonNode b = post("/api/devices/batch", Map.of("protocol", "gb32960", "count", 2, "startPhone", "LWSIM000000000001",
+                    "plate", "粤D{00001}", "port", gbPort, "reportInterval", 1, "online", true));
+            assertThat(b.path("last").asText()).isEqualTo("LWSIM000000000002");
+            waitFor(() -> get("/api/devices").path("stats").path("online").asInt() == 3);
+            JsonNode gbDev = get("/api/devices/detail?phone=LWSIM000000000002");
+            assertThat(gbDev.path("protocol").asText()).isEqualTo("gb32960");
+            waitFor(() -> get("/api/devices/detail?phone=LWSIM000000000002").has("soc"));
+            // 32960 的收发也进日志，详情用 32960 的解析器
+            waitFor(() -> get("/api/logs?phone=LWSIM000000000001&q=0x02").path("items").size() > 0);
+            JsonNode gl = get("/api/logs?phone=LWSIM000000000001");
+            assertThat(gl.path("items").get(0).path("protocol").asText()).isEqualTo("gb32960");
+            JsonNode gd = get("/api/logs/detail?id=" + gl.path("items").get(0).path("id").asLong());
+            assertThat(gd.path("frame").path("fields").size()).isPositive();
+
+            // 应答规则：位置查询改成回失败，平台马上收到 0x0001 结果 1
+            assertThat(get("/api/replies").path("commands").toString()).contains("0x8201", "0x9208");
+            post("/api/replies", Map.of("msgId", "0x8201", "behavior", "fail"));
+            var m = platform.getCommandSender().send("13600000001", io.github.xiaowuiot.protocol.jt808.MessageId.LOCATION_QUERY, null,
+                    5, java.util.concurrent.TimeUnit.SECONDS).get();
+            assertThat(m.<io.github.xiaowuiot.protocol.jt808.body.GeneralResponse>getBody().getResult()).isEqualTo(1);
+            assertThat(get("/api/replies").path("commands").get(6).path("hits").asLong()).isPositive();
+            assertThat(raw("POST", "/api/replies", Map.of("msgId", "0x8201", "behavior", "custom", "customBody", "XYZ")).statusCode())
+                    .isEqualTo(400);
+            post("/api/replies/reset", Map.of());
+            m = platform.getCommandSender().send("13600000001", io.github.xiaowuiot.protocol.jt808.MessageId.LOCATION_QUERY, null,
+                    5, java.util.concurrent.TimeUnit.SECONDS).get();
+            assertThat(m.getMsgId()).isEqualTo(io.github.xiaowuiot.protocol.jt808.MessageId.LOCATION_QUERY_RESPONSE);
+
+            // 套用故障场景：鉴权失败，在线的设备重新上线后报鉴权被拒
+            assertThat(get("/api/scenarios").toString()).contains("auth-fail", "overspeed");
+            JsonNode f = post("/api/devices/faults", Map.of("phones", List.of("13600000001"), "add", List.of("auth-fail"), "faultScale", 0.05));
+            assertThat(f.path("restarted").asInt()).isEqualTo(1);
+            waitFor(() -> get("/api/devices/detail?phone=13600000001").path("detail").asText("").contains("鉴权被拒"));
+            assertThat(get("/api/devices/detail?phone=13600000001").path("faults").toString()).contains("auth-fail");
+            post("/api/devices/faults", Map.of("phones", List.of("13600000001"), "remove", List.of("auth-fail")));
+            waitFor(() -> "online".equals(get("/api/devices/detail?phone=13600000001").path("status").asText()));
+
+            // 定时任务：每秒发一次收藏的心跳，发 3 次自动停
+            JsonNode fav = post("/api/favorites/add", Map.of("name", "心跳", "msg", "0x0002", "head", Map.of("version", "2013"),
+                    "values", Map.of(), "modes", Map.of()));
+            JsonNode task = post("/api/tasks/save", Map.of("name", "每秒心跳", "favoriteId", fav.path("id").asText(),
+                    "phones", List.of("13600000001"), "intervalSec", 1, "maxRuns", 3));
+            post("/api/tasks/start", Map.of("id", task.path("id").asText()));
+            waitFor(() -> {
+                JsonNode t = get("/api/tasks").get(0);
+                return t.path("runs").asInt() == 3 && !t.path("running").asBoolean();
+            });
+            assertThat(get("/api/tasks").get(0).path("lastError").isNull()).isTrue();
+            assertThat(raw("POST", "/api/tasks/save", Map.of("name", "x", "favoriteId", "nope", "phones", List.of("1"))).statusCode())
+                    .isEqualTo(400);
+            post("/api/tasks/delete", Map.of("id", task.path("id").asText()));
+            assertThat(get("/api/tasks").size()).isZero();
+        } finally {
+            gb.stop();
+        }
+    }
+
     private JsonNode get(String path) {
         try {
             HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(base + path)).header("X-Wusim-Token", token).build(),

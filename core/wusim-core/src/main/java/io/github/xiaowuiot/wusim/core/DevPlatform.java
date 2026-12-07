@@ -22,13 +22,15 @@ public final class DevPlatform {
         int port = 7808;
         String bind = "127.0.0.1";
         boolean quiet = false;
+        int gbPort = 0;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--port" -> port = Integer.parseInt(args[++i]);
                 case "--bind" -> bind = args[++i];
                 case "--quiet" -> quiet = true;
+                case "--gb-port" -> gbPort = Integer.parseInt(args[++i]);
                 case "--help", "-h" -> {
-                    System.out.println("用法：wusim-core platform [--port 7808] [--bind 127.0.0.1] [--quiet]");
+                    System.out.println("用法：wusim-core platform [--port 7808] [--gb-port 7814] [--bind 127.0.0.1] [--quiet]");
                     return;
                 }
                 default -> throw new IllegalArgumentException("未知参数：" + args[i]);
@@ -46,9 +48,19 @@ public final class DevPlatform {
                 }).build();
         server.start();
         System.out.println("808 平台已启动：" + bind + ":" + port + "（终端注册即通过），按 Ctrl+C 停止");
+        io.github.xiaowuiot.protocol.gb32960.server.Gb32960Server gb = null;
+        if (gbPort > 0) {
+            gb = io.github.xiaowuiot.protocol.gb32960.server.Gb32960Server.builder().port(gbPort).bindAddress(bind).build();
+            gb.start();
+            System.out.println("32960 平台已启动：" + bind + ":" + gbPort);
+        }
+        io.github.xiaowuiot.protocol.gb32960.server.Gb32960Server gbServer = gb;
         CountDownLatch done = new CountDownLatch(1);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             server.stop();
+            if (gbServer != null) {
+                gbServer.stop();
+            }
             done.countDown();
         }));
         done.await();

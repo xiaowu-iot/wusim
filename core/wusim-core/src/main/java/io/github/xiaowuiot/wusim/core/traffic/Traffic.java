@@ -33,6 +33,8 @@ public final class Traffic implements EngineListener, AutoCloseable {
         public final String phone;
         /** up 终端 → 平台，down 平台 → 终端 */
         public final String dir;
+        /** jt808 或 gb32960 */
+        public final String protocol;
         public final String msgId;
         public final String name;
         public final int serial;
@@ -49,6 +51,24 @@ public final class Traffic implements EngineListener, AutoCloseable {
             this.dir = up ? "up" : "down";
             this.wire = wire;
             this.length = wire.length;
+            if (wire.length >= 25 && wire[0] == 0x23 && wire[1] == 0x23) {
+                // 32960：## 命令 应答 VIN(17) 加密 长度(2) 数据 校验
+                this.protocol = "gb32960";
+                int cmd = wire[2] & 0xFF;
+                this.msgId = String.format("0x%02X", cmd);
+                this.name = Frames.gbName(cmd);
+                this.serial = -1;
+                int bcc = 0;
+                for (int i = 2; i < wire.length - 1; i++) {
+                    bcc ^= wire[i];
+                }
+                this.state = (bcc & 0xFF) == (wire[wire.length - 1] & 0xFF) ? "ok" : "checksum";
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("response", String.format("0x%02X", wire[3] & 0xFF));
+                this.sum = m;
+                return;
+            }
+            this.protocol = "jt808";
             byte[] u = Frames.unescape(wire);
             if (u.length < 13) {
                 this.msgId = "";

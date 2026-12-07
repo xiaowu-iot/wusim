@@ -36,6 +36,21 @@ final class Frames {
         return n == out.length ? out : java.util.Arrays.copyOf(out, n);
     }
 
+    /** 32960 命令名 */
+    static String gbName(int cmd) {
+        return switch (cmd) {
+            case 0x01 -> "车辆登入";
+            case 0x02 -> "实时信息上报";
+            case 0x03 -> "补发信息上报";
+            case 0x04 -> "车辆登出";
+            case 0x05 -> "平台登入";
+            case 0x06 -> "平台登出";
+            case 0x07 -> "心跳";
+            case 0x08 -> "终端校时";
+            default -> "32960 命令 " + String.format("0x%02X", cmd);
+        };
+    }
+
     static Map<String, Object> summary(int msgId, byte[] u, boolean v19) {
         int attr = (u[2] & 0xFF) << 8 | u[3] & 0xFF;
         int body = (v19 ? 17 : 12) + ((attr >> 13 & 1) == 1 ? 4 : 0);

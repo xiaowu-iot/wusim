@@ -5,6 +5,8 @@ import io.github.xiaowuiot.wusim.core.CoreOptions;
 import io.github.xiaowuiot.wusim.core.device.DeviceService;
 import io.github.xiaowuiot.wusim.core.device.DeviceStore;
 import io.github.xiaowuiot.wusim.core.Prefs;
+import io.github.xiaowuiot.wusim.core.replies.ReplyRules;
+import io.github.xiaowuiot.wusim.core.workbench.Tasks;
 import io.github.xiaowuiot.wusim.core.traffic.Traffic;
 import io.github.xiaowuiot.wusim.core.traffic.TrafficFile;
 import io.github.xiaowuiot.wusim.core.traffic.TrafficStats;
@@ -46,6 +48,8 @@ public final class CoreServer {
     private final DeviceService devices;
     private final Workbench workbench;
     private final Prefs prefs;
+    private final ReplyRules replyRules;
+    private final Tasks tasks;
     private final TrafficStats trafficStats = new TrafficStats();
     private final TrafficFile trafficFile;
     private volatile boolean everConnected;
@@ -56,13 +60,17 @@ public final class CoreServer {
         this.opt = opt;
         this.updates = new UpdateService(opt, this::broadcast);
         this.traffic = new Traffic(100_000, this::broadcast);
-        this.devices = new DeviceService(new DeviceStore(opt.dataDir), new Fleet(opt.dataDir.resolve("sim"), traffic), this::broadcast);
+        Fleet fleet = new Fleet(opt.dataDir.resolve("sim"), traffic);
+        this.replyRules = new ReplyRules(opt.dataDir);
+        fleet.replies(replyRules);
+        this.devices = new DeviceService(new DeviceStore(opt.dataDir), fleet, this::broadcast);
         traffic.addSink(devices);
         this.workbench = new Workbench(devices);
         traffic.addSink(trafficStats);
         this.trafficFile = new TrafficFile(opt.dataDir.resolve("logs"));
         traffic.addSink(trafficFile);
         this.prefs = new Prefs(opt.dataDir);
+        this.tasks = new Tasks(opt.dataDir, prefs, workbench, this::broadcast);
         prefs.onChange(s -> {
             workbench.zone(s.zone());
             trafficFile.configure(s.logToDisk, s.logRetentionDays);
@@ -105,6 +113,14 @@ public final class CoreServer {
         return devices;
     }
 
+    public ReplyRules replyRules() {
+        return replyRules;
+    }
+
+    public Tasks tasks() {
+        return tasks;
+    }
+
     public Prefs prefs() {
         return prefs;
     }
@@ -119,6 +135,7 @@ public final class CoreServer {
 
     /** 退出前：停掉所有模拟终端（鉴权码、车辆状态落盘） */
     public void stopSimulation() {
+        tasks.close();
         traffic.close();
         trafficFile.close();
         devices.close();

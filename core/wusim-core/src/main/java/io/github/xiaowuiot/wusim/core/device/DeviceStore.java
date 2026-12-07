@@ -44,6 +44,12 @@ public final class DeviceStore {
         public boolean activeSafety;
         public boolean video = true;
         public long createdAt;
+        /** jt808 或 gb32960（新能源车：phone 存的是 VIN） */
+        public String protocol = "jt808";
+        /** 开启的故障场景（Fault 的命令行名：backfill、overspeed……） */
+        public List<String> faults = new ArrayList<>();
+        /** 故障场景节奏：1 默认，0.1 压缩到十分之一（演示用） */
+        public double faultScale = 1;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

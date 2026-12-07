@@ -6,6 +6,7 @@ import io.github.xiaowuiot.wusim.core.traffic.Traffic;
 import io.github.xiaowuiot.wusim.engine.EngineListener;
 import io.github.xiaowuiot.wusim.engine.Fleet;
 import io.github.xiaowuiot.wusim.engine.config.ServerAddress;
+import io.github.xiaowuiot.wusim.engine.fault.Fault;
 import io.github.xiaowuiot.wusim.engine.jt808.Terminal;
 import io.github.xiaowuiot.wusim.engine.motion.MotionSnapshot;
 
@@ -103,6 +104,16 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             fleet.terminal(phone).ifPresent(t -> {
                 TerminalInfo.put(m, t);
             });
+            fleet.ev(phone).ifPresent(ev -> {
+                MotionSnapshot s = ev.motionSnapshot();
+                Map<String, Object> pos = new LinkedHashMap<>();
+                pos.put("lat", s.position().lat());
+                pos.put("lng", s.position().lng());
+                pos.put("speed", s.speedKmh());
+                pos.put("route", s.routeName());
+                m.put("position", pos);
+                m.put("soc", Math.round(ev.soc() * 10) / 10.0);
+            });
             return m;
         }
     }
@@ -186,10 +197,14 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                 throw new IllegalArgumentException("数量要在 1 ~ " + MAX_DEVICES + " 之间");
             }
             checkCapacity(count);
-            String start = req.path("startPhone").asText("13800000001").trim();
-            if (!start.matches("\\d{1,20}")) {
-                throw new IllegalArgumentException("起始终端号只能是数字");
+            boolean gb = Fleet.Device.GB32960.equals(req.path("protocol").asText(Fleet.Device.JT808));
+            String start = req.path("startPhone").asText(gb ? "LWSIM000000000001" : "13800000001").trim().toUpperCase();
+            Matcher sm = Pattern.compile("^(.*?)(\\d+)$").matcher(start);
+            if (!sm.matches() || !gb && !sm.group(1).isEmpty()) {
+                throw new IllegalArgumentException(gb ? "起始 VIN 要以数字结尾" : "起始终端号只能是数字");
             }
+            String prefix = sm.group(1);
+            String digits = sm.group(2);
             String platePattern = req.path("plate").asText("粤B{0001}");
             Matcher pm = PLATE_NUMBER.matcher(platePattern);
             boolean hasNumber = pm.find();
@@ -201,9 +216,12 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                 versions.add(req.path("version").asText("2019"));
             }
             List<DeviceStore.Device> created = new ArrayList<>();
-            BigInteger phone = new BigInteger(start);
+            BigInteger phone = new BigInteger(digits);
             for (int i = 0; i < count; i++) {
-                String p = pad(phone.add(BigInteger.valueOf(i)).toString(), start.length());
+                String p = prefix + pad(phone.add(BigInteger.valueOf(i)).toString(), digits.length());
+                if (gb && p.length() != 17) {
+                    throw new IllegalArgumentException("VIN 递增后不是 17 位：" + p);
+                }
                 if (p.length() > 20) {
                     throw new IllegalArgumentException("终端号超过 20 位：" + p);
                 }
@@ -240,7 +258,7 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             DeviceStore.Device d = fromRequest(req, old);
             devices.put(phone, d);
             store.save(snapshot());
-            if (fleet.terminal(phone).isPresent()) {
+            if (fleet.running(phone)) {
                 online(List.of(phone), 0);
             }
             pushDevices(List.of(phone));
@@ -304,6 +322,54 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             store.save(snapshot());
             pushDevices(add.stream().map(d -> d.phone).toList());
             return Map.of("imported", add.size(), "skipped", skipped);
+        }
+    }
+
+    /**
+     * 套用 / 取消故障场景：{phones, add: [...], remove: [...], faultScale, activeSafety}，在线的设备按新场景重新上线
+     */
+    public Map<String, Object> setFaults(JsonNode req) {
+        synchronized (lock) {
+            List<String> phones = new ArrayList<>();
+            req.path("phones").forEach(p -> phones.add(p.asText()));
+            List<String> list = resolve(phones);
+            List<String> add = new ArrayList<>();
+            List<String> remove = new ArrayList<>();
+            req.path("add").forEach(x -> add.add(Fault.parse(x.asText()).cliName()));
+            req.path("remove").forEach(x -> remove.add(Fault.parse(x.asText()).cliName()));
+            Double sc = req.has("faultScale") ? scale(req.path("faultScale").asDouble()) : null;
+            List<String> restart = new ArrayList<>();
+            int changed = 0;
+            for (String p : list) {
+                DeviceStore.Device d = devices.get(p);
+                if (Fleet.Device.GB32960.equals(d.protocol)) {
+                    continue;
+                }
+                List<String> fs = new ArrayList<>(d.faults == null ? List.of() : d.faults);
+                fs.removeAll(remove);
+                for (String a : add) {
+                    if (!fs.contains(a)) {
+                        fs.add(a);
+                    }
+                }
+                d.faults = fs;
+                if (sc != null) {
+                    d.faultScale = sc;
+                }
+                if (req.has("activeSafety")) {
+                    d.activeSafety = req.path("activeSafety").asBoolean();
+                }
+                changed++;
+                if (fleet.running(p)) {
+                    restart.add(p);
+                }
+            }
+            store.save(snapshot());
+            if (!restart.isEmpty()) {
+                online(restart, 50);
+            }
+            pushDevices(list);
+            return Map.of("changed", changed, "restarted", restart.size());
         }
     }
 
@@ -405,7 +471,7 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                     d.port = c.port;
                     d.reportInterval = c.reportInterval;
                     d.heartbeatInterval = c.heartbeatInterval;
-                    if (fleet.terminal(d.phone).isPresent()) {
+                    if (fleet.running(d.phone)) {
                         restart.add(d.phone);
                     }
                 }
@@ -456,7 +522,7 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                     case STOPPED -> "idle";
                 };
                 // 下线时旧终端报的 STOPPED 可能晚于新终端的 CONNECTING：已经在重新上线就不改回 idle
-                if (s.status() == EngineListener.Status.STOPPED && fleet.terminal(s.phone()).isPresent()) {
+                if (s.status() == EngineListener.Status.STOPPED && fleet.running(s.phone())) {
                     addEvent(r, s.time(), "stopped", null);
                     continue;
                 }
@@ -532,6 +598,9 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
         m.put("phone", d.phone);
         m.put("plate", d.plate);
         m.put("version", d.version);
+        m.put("protocol", d.protocol == null ? Fleet.Device.JT808 : d.protocol);
+        m.put("faults", d.faults == null ? List.of() : d.faults);
+        m.put("faultScale", d.faultScale);
         m.put("host", d.host);
         m.put("port", d.port);
         m.put("reportInterval", d.reportInterval);
@@ -564,6 +633,32 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
         d.video = req.path("video").asBoolean(old == null || old.video);
         d.vehicleNo = old != null ? old.vehicleNo : 0;
         d.createdAt = old != null ? old.createdAt : System.currentTimeMillis();
+        d.protocol = old != null ? old.protocol : text(req, "protocol", Fleet.Device.JT808);
+        d.faults = old != null ? new ArrayList<>(old.faults == null ? List.of() : old.faults) : new ArrayList<>();
+        d.faultScale = old != null ? old.faultScale : 1;
+        if (req.has("faults")) {
+            d.faults = new ArrayList<>();
+            for (JsonNode x : req.path("faults")) {
+                d.faults.add(Fault.parse(x.asText()).cliName());
+            }
+        }
+        if (req.has("faultScale")) {
+            d.faultScale = scale(req.path("faultScale").asDouble(1));
+        }
+        if (Fleet.Device.GB32960.equals(d.protocol)) {
+            d.phone = d.phone.toUpperCase();
+            if (!d.phone.matches("[0-9A-Z]{17}")) {
+                throw new IllegalArgumentException("VIN 要 17 位大写字母或数字：" + d.phone);
+            }
+            d.version = "32960";
+            if (d.plate.isBlank()) {
+                throw new IllegalArgumentException("车牌不能为空");
+            }
+            return d;
+        }
+        if (!Fleet.Device.JT808.equals(d.protocol)) {
+            throw new IllegalArgumentException("协议只能是 jt808 或 gb32960");
+        }
         if (!d.phone.matches("\\d{1,20}")) {
             throw new IllegalArgumentException("终端号只能是 20 位以内的数字");
         }
@@ -619,9 +714,23 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
     }
 
     private static Fleet.Device toFleet(DeviceStore.Device d) {
-        return new Fleet.Device(d.vehicleNo, d.phone, d.plate, Jt808Version.ofYear(Integer.parseInt(d.version)),
+        boolean gb = Fleet.Device.GB32960.equals(d.protocol);
+        Set<Fault> faults = new java.util.HashSet<>();
+        if (!gb && d.faults != null) {
+            for (String x : d.faults) {
+                faults.add(Fault.parse(x));
+            }
+        }
+        return new Fleet.Device(d.vehicleNo, d.phone, d.plate, gb ? null : Jt808Version.ofYear(Integer.parseInt(d.version)),
                 new ServerAddress(d.host, d.port), Duration.ofSeconds(d.reportInterval), Duration.ofSeconds(d.heartbeatInterval),
-                d.activeSafety, d.video, Set.of());
+                d.activeSafety, d.video, faults, d.faultScale, gb ? Fleet.Device.GB32960 : Fleet.Device.JT808);
+    }
+
+    private static double scale(double v) {
+        if (v < 0.01 || v > 10) {
+            throw new IllegalArgumentException("场景节奏要在 0.01 ~ 10 之间");
+        }
+        return v;
     }
 
     private static String pad(String s, int width) {

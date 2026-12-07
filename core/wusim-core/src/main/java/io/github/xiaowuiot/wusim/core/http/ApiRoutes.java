@@ -106,6 +106,18 @@ final class ApiRoutes {
             case "POST /api/favorites/delete" -> Result.ok(server.prefs().deleteFavorite(Core.JSON.readTree(body).path("id").asText()));
             case "POST /api/devices/import" -> Result.ok(server.devices().importCsv(Core.JSON.readTree(body).path("csv").asText("")));
             case "GET /api/logs/stats" -> Result.ok(server.trafficStats().view());
+            case "GET /api/replies" -> Result.ok(server.replyRules().view());
+            case "POST /api/replies" -> Result.ok(server.replyRules().update(Core.JSON.readTree(body)));
+            case "POST /api/replies/upgrade" -> Result.ok(server.replyRules().setUpgradeResult(Core.JSON.readTree(body).path("result").asInt()));
+            case "POST /api/replies/reset" -> Result.ok(server.replyRules().reset());
+            case "GET /api/tasks" -> Result.ok(server.tasks().list());
+            case "POST /api/tasks/save" -> Result.ok(server.tasks().save(Core.JSON.readTree(body)));
+            case "POST /api/tasks/delete" -> Result.ok(server.tasks().delete(Core.JSON.readTree(body).path("id").asText()));
+            case "POST /api/tasks/start" -> Result.ok(server.tasks().start(Core.JSON.readTree(body).path("id").asText()));
+            case "POST /api/tasks/stop" -> Result.ok(server.tasks().stop(Core.JSON.readTree(body).path("id").asText()));
+            case "POST /api/devices/faults" -> Result.ok(server.devices().setFaults(Core.JSON.readTree(body)));
+            case "GET /api/scenarios" -> Result.ok(java.util.Arrays.stream(io.github.xiaowuiot.wusim.engine.fault.Fault.values())
+                    .map(f -> Map.of("id", f.cliName(), "name", f.label())).toList());
             default -> Result.error(404, "没有这个接口：" + key);
         };
     }
@@ -228,7 +240,7 @@ final class ApiRoutes {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("entry", e);
         m.put("hex", e.hex());
-        List<Frame> frames = inspector("jt808").inspect(e.wire());
+        List<Frame> frames = inspector(e.protocol).inspect(e.wire());
         m.put("frame", frames.isEmpty() ? null : frames.get(0));
         return m;
     }
