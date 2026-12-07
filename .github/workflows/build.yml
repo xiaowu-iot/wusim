@@ -1,14 +1,14 @@
-# M0 技术验证：Windows / Linux 各打一遍安装包和免安装版，并做冒烟测试
-name: m0
+# 构建：Windows / Linux 各打一遍安装包、免安装版和自动更新组件包，并做冒烟测试。
+# 日常 CI（ci.yml）和发布（release.yml）都调用它
+name: build
 
 on:
-  push:
-    branches: [m0, m1]
-  workflow_dispatch:
-
-concurrency:
-  group: m0-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
+    inputs:
+      version:
+        description: 版本号（发布时由标签给出，空表示用 core/pom.xml 里的）
+        type: string
+        default: ''
 
 jobs:
   windows:
@@ -32,6 +32,10 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
+      - name: 统一版本号
+        if: inputs.version != ''
+        run: bash build/set-version.sh "${{ inputs.version }}"
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
@@ -54,7 +58,8 @@ jobs:
         run: |
           bin=$(ls app/src-tauri/target/release/Wusim.exe app/src-tauri/target/release/wusim.exe 2>/dev/null | head -1)
           bash build/package.sh portable "$bin"
-          cp app/src-tauri/target/release/bundle/nsis/*.exe build/out/dist/
+          ver=$(grep -o '"app": *"[^"]*"' build/out/pkg/current.json | cut -d'"' -f4)
+          cp app/src-tauri/target/release/bundle/nsis/*.exe "build/out/dist/Wusim-$ver-windows-x86_64-setup.exe"
           ls -la build/out/dist
 
       - name: 冒烟：免安装版窗口模式
@@ -95,6 +100,9 @@ jobs:
           $sum += '', '```', (Get-Content $log -Tail 12), '```'
           $sum | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
           Get-Content (Join-Path $dir 'Wusim/data/logs/shell.log')
+
+      - name: 冒烟：设备上线和收发（精简 JRE）
+        run: bash build/smoke.sh
 
       - name: 冒烟：安装包静默安装
         shell: pwsh
@@ -138,6 +146,10 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
+      - name: 统一版本号
+        if: inputs.version != ''
+        run: bash build/set-version.sh "${{ inputs.version }}"
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
@@ -164,10 +176,15 @@ jobs:
         run: |
           bin=$(ls app/src-tauri/target/release/Wusim app/src-tauri/target/release/wusim 2>/dev/null | head -1)
           bash build/package.sh portable "$bin"
-          cp app/src-tauri/target/release/bundle/deb/*.deb app/src-tauri/target/release/bundle/appimage/*.AppImage build/out/dist/
+          ver=$(grep -o '"app": *"[^"]*"' build/out/pkg/current.json | cut -d'"' -f4)
+          cp app/src-tauri/target/release/bundle/deb/*.deb "build/out/dist/Wusim-$ver-linux-amd64.deb"
+          cp app/src-tauri/target/release/bundle/appimage/*.AppImage "build/out/dist/Wusim-$ver-linux-x86_64.AppImage"
           ls -la build/out/dist
           echo '== deb 里的程序和程序目录'
           dpkg -c build/out/dist/*.deb | grep -E 'usr/bin/|usr/lib/Wusim/[^/]*$' | head -20
+
+      - name: 冒烟：设备上线和收发（精简 JRE）
+        run: bash build/smoke.sh
 
       - name: 冒烟：AppImage 窗口模式（xvfb）
         run: |

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User guide · Wusim vehicle device simulator</title>
+<meta name="description" content="Wusim user guide: install, connect to a platform, devices in bulk, packet workbench, scenarios and scheduled tasks, auto replies, logs, command line.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="logo.svg" alt="">Wusim</a>
+    <span class="muted">User guide</span>
+    <a class="lang" href="guide.html">中文</a>
+  </div>
+</header>
+<div class="wrap layout">
+<nav class="toc">
+  <a href="#install">Install and first run</a>
+  <a href="#connect">Connect to a platform</a>
+  <a href="#devices">Devices in bulk</a>
+  <a href="#workbench">Packet workbench</a>
+  <a href="#paste">Paste and parse</a>
+  <a href="#modes">Value modes and variables</a>
+  <a href="#scenarios">Scenarios</a>
+  <a href="#tasks">Scheduled tasks</a>
+  <a href="#replies">Auto replies</a>
+  <a href="#logs">Log and statistics</a>
+  <a href="#gb32960">GB/T 32960 EVs</a>
+  <a href="#settings">Settings and updates</a>
+  <a href="#cli">Command line</a>
+  <a href="#faq">FAQ</a>
+</nav>
+<main>
+
+<h1>Wusim user guide</h1>
+<p class="lead">Wusim talks to your platform with real protocols, no hardware needed: debug one device at a time, or bring thousands online at once. The sections follow the order you will use them in.</p>
+
+<h2 id="install">Install and first run</h2>
+<p>Download from <a href="https://github.com/xiaowu-iot/wusim/releases">GitHub Releases</a>:</p>
+<table>
+  <tr><th></th><th>Recommended</th><th>Portable</th></tr>
+  <tr><td>Windows 10 / 11 (x64)</td><td><code>Wusim-version-windows-x86_64-setup.exe</code></td><td><code>Wusim-version-windows-x86_64-portable.zip</code></td></tr>
+  <tr><td>Linux (x86_64)</td><td><code>Wusim-version-linux-amd64.deb</code></td><td><code>Wusim-version-linux-x86_64.AppImage</code></td></tr>
+</table>
+<ul>
+  <li>The <b>installer</b> installs for the current user, no administrator rights needed, with a Start menu entry.</li>
+  <li>The <b>portable</b> edition runs right after unzipping and keeps its data in the <code>data</code> folder next to it — good for locked-down PCs, USB drives and side-by-side versions.</li>
+  <li>If Windows SmartScreen warns on first run, click "More info → Run anyway" (the app is not code-signed yet).</li>
+  <li>Systems without WebView2 (such as Windows Server) open the UI in the system browser instead, with the same features.</li>
+</ul>
+
+<h2 id="connect">Connect to a platform</h2>
+<p>On the Devices page, click "Edit" next to the connection: platform host, port, location interval and heartbeat interval. New devices use this connection; tick "Also change all existing devices" to move existing ones too (online devices reconnect).</p>
+<p class="tip">No platform at hand? Use the built-in one: <code>wusim-core platform --port 7808</code> (accepts every registration, see <a href="#cli">Command line</a>).</p>
+
+<h2 id="devices">Devices in bulk</h2>
+<ul>
+  <li><b>New device</b>: phone number, plate, protocol version (2011 / 2013 / 2019), platform address; optionally go online right away.</li>
+  <li><b>Create in bulk</b>: count, first phone number (leading zeros kept), plate pattern (the part in braces of <code>粤B{0001}</code> counts up), protocol versions (assigned in turn when several are picked), logins per second (so thousands of devices don't flatten the platform).</li>
+  <li><b>CSV</b>: export the devices; import rows of <code>phone,plate,version,host,port</code> (last two optional), existing phone numbers are skipped.</li>
+  <li><b>Coming online</b>: connect → register → authenticate → online. Click a device to see its auth code, IMEI, position and route, every handshake step and why it failed (for example "Registration failed: terminal not in database").</li>
+  <li>Auth codes are saved, so the next time a device authenticates directly without registering. Select several devices to bring them online, offline or delete them together.</li>
+  <li>The "Device" picker in the top bar decides where the workbench sends by default; when devices are selected on the Devices page, the workbench sends to all of them.</li>
+</ul>
+
+<h2 id="workbench">Packet workbench</h2>
+<p>Three columns: <b>message tree | form | packet</b>.</p>
+<ol>
+  <li>Pick a message on the left (search "0200" or "location"). Every terminal-to-platform JT/T 808 message has a form; the rest can only be parsed. "Custom message" is at the bottom.</li>
+  <li>Fill the form in the middle: header (protocol version, phone, serial) and body. Alarm flags and status are 32-cell bit grids, bits not defined in the current version show as reserved; location additional info is a list you can add to, with fields for the chosen ID.</li>
+  <li>The right side shows the whole frame in hex, colored by field, unescaped or as on the wire; hover a byte to highlight its field and the other way round; below are the field tree, length and checksum.</li>
+  <li>"Send" goes to the current device (or every device selected on the Devices page), built separately for each one — its own phone number, its own variables.</li>
+  <li>"☆ Favorite" saves the packet with its value modes; "★ Favorites" at the top of the tree brings it back. "Copy as" gives spaced or compact hex, a C array or Base64.</li>
+</ol>
+<p><b>Custom message</b>: enter the message ID and write the body in hex, or "Build from fields" one row per field (BYTE / WORD / DWORD / BCD[n] / STRING / BYTE[n]); header, escaping and checksum are added for you.</p>
+
+<h2 id="paste">Paste and parse</h2>
+<ul>
+  <li>Switch to "Paste &amp; parse" and paste hex: spaces, <code>0x</code> prefixes and line breaks are fine, several frames too.</li>
+  <li>Each frame gets a card with the message name and problems in red ("checksum should be 0x40, is 0x41", "body length mismatch"…); the field tree is on the right.</li>
+  <li><b>Send as is</b>: not a byte changed (to test how the platform handles bad frames); <b>Fix and send</b>: length, checksum and escaping recomputed; <b>Send as target devices</b>: phone replaced by each target device's own, new serial.</li>
+  <li><b>Fill the form</b>: put the parsed values back into the Build form, edit and send.</li>
+  <li>With two or more frames, "Compare frames 1 and 2" marks differing bytes and lists the fields whose values differ.</li>
+  <li>Any log entry can be opened in the workbench, which goes through the same steps.</li>
+</ul>
+
+<h2 id="modes">Value modes and variables</h2>
+<p>Number and text fields have a small label at the top right; click it to switch:</p>
+<table>
+  <tr><th>Mode</th><th>Meaning</th></tr>
+  <tr><td>fixed</td><td>The value you typed</td></tr>
+  <tr><td>variable</td><td>Pick one: <code>${phone}</code>, <code>${plate}</code>, <code>${authCode}</code>, <code>${imei}</code>, <code>${terminalId}</code>, <code>${lat}</code> <code>${lng}</code> <code>${speed}</code> <code>${direction}</code> <code>${mileage}</code> (the device's current position, speed, heading and mileage), <code>${now}</code>, <code>${seq}</code> (serial)</td></tr>
+  <tr><td>random</td><td>A value in the range each time</td></tr>
+  <tr><td>increment</td><td>Starts at the start value and adds the step on every send; each device counts on its own</td></tr>
+</table>
+
+<h2 id="scenarios">Scenarios</h2>
+<p>The Scenarios page lists scenario cards; the number on a card is how many devices have it on:</p>
+<ul>
+  <li><b>Driving on roads</b>: on by default. Every vehicle drives a real Shenzhen road, speeds up and slows down, stops at lights, takes breaks, and resumes where it stopped.</li>
+  <li><b>Active safety alarms</b>: ADAS / DSM alarms while driving (0x64 / 0x65 in the location); pictures are uploaded after the platform sends 0x9208.</li>
+  <li><b>Faults</b>: blind area backfill, speeding, fatigue, emergency alarm, auth failure, invalid fix, position drift, bad frames, clock skew, gone offline.</li>
+</ul>
+<p>Pick a scenario and where to apply it (devices selected on the Devices page / current device / all), then "Turn on" or "Turn off". <b>Pace</b> sets how often it happens: normal is every few minutes, "Demo" is 10× faster, "Fast" is 100× faster. Online devices reconnect once when their scenarios change.</p>
+
+<h2 id="tasks">Scheduled tasks</h2>
+<p>Under "Scheduled tasks" on the Scenarios page, pick a favorite packet, the devices, the interval in seconds and how many times to send (0 = keep going). Variables, random and increment values are filled in again on every send. Tasks are saved, but they are all stopped after the app restarts — nothing is sent behind your back.</p>
+
+<h2 id="replies">Auto replies</h2>
+<p>Platform commands (set parameters, query attributes, location query, take photo, upgrade, JT/T 1078 audio/video, active-safety attachments…) are answered like a real terminal by default. On the Auto replies page each command can instead reply failure, message error or unsupported, not reply, reply after N milliseconds, reply with a custom packet (<code>{replySerial}</code> and <code>{replyId}</code> in the body become the command's serial and ID), or disconnect. Changes apply to all devices at once and the table shows hit counts. The upgrade result can be set to failure or cancelled too — for testing the platform's error handling.</p>
+
+<h2 id="logs">Log and statistics</h2>
+<ul>
+  <li>Live traffic table: time, device, direction, message, length, summary, state (bad checksums in red). Filter by device, direction or keyword, show problems only, pause, clear, export CSV.</li>
+  <li>Click an entry for the colored hex and field tree, then "Open in workbench" or "Resend".</li>
+  <li>"Stats": up / down counts per message; platform response time (terminal sends → platform replies 0x8001) and terminal response time (platform command → terminal reply).</li>
+  <li>Traffic is also written to <code>logs/traffic-date.log</code> in the data folder, one file per day; how many days to keep is in Settings.</li>
+</ul>
+
+<h2 id="gb32960">GB/T 32960 EVs</h2>
+<p>Switch to "GB/T 32960" when creating devices: the key is a 17-character VIN (the trailing digits count up in bulk), plus platform address, port and report interval. Online vehicles log in and report realtime data — vehicle, motors, position, cell extremes, alarms — with SOC following driving and charging; traffic goes to the log as well, parsed with the GB/T 32960 inspector.</p>
+
+<h2 id="settings">Settings and updates</h2>
+<ul>
+  <li>Language (Simplified Chinese / English), theme (light / dark / system).</li>
+  <li>Device time zone: "now" in packets uses it (Beijing time by default).</li>
+  <li>Traffic log to disk and days to keep; check for updates on startup.</li>
+  <li>Updates: the portable edition downloads the new version inside the app, verifies SHA-256 and the signature, installs it and restarts; if the new version won't start it rolls back automatically.</li>
+</ul>
+
+<h2 id="cli">Command line</h2>
+<pre>wusim-core platform --port 7808 [--gb-port 7814]     # simple JT/T 808 (and GB/T 32960) platform for local testing
+wusim-core sim --server 127.0.0.1:7808 --count 2000  # headless bulk simulation for load tests and CI, see sim --help</pre>
+<p><code>wusim-core.jar</code> lives in <code>app/version/</code> of the program folder; run it with the bundled JRE: <code>runtime/version/bin/java -jar app/version/wusim-core.jar …</code>.</p>
+
+<h2 id="faq">FAQ</h2>
+<dl>
+  <dt>A device stays "Connecting"</dt><dd>Check the platform host and port, and that the firewall allows outgoing connections to it. Wusim never listens on external ports, so it won't trigger firewall prompts.</dd>
+  <dt>Registration fails</dt><dd>The device details show the platform's result code: "terminal not in database" means the platform needs the terminal on file first, or auto-registration turned on.</dd>
+  <dt>Where is my data?</dt><dd>Settings → General → Data folder: devices (devices.json), favorites, reply rules, tasks, auth codes and logs. Copy it to back up or move to another PC.</dd>
+  <dt>How many devices can one PC simulate?</dt><dd>Up to 10,000 in the UI, 1,000 or fewer recommended; use <code>sim</code> on the command line for more — thousands take very little.</dd>
+  <dt>Where do I report problems?</dt><dd><a href="https://github.com/xiaowu-iot/wusim/issues">GitHub Issues</a>.</dd>
+</dl>
+
+<footer>Apache-2.0 · by 小物学长 · <a href="./">Website</a> · <a href="https://github.com/xiaowu-iot/wusim">GitHub</a></footer>
+</main>
+</div>
+</body>
+</html>

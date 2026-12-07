@@ -1,0 +1,16 @@
+# 日常 CI：推送和 PR 时把两个平台都打一遍包、跑全部测试和冒烟（打包会跑 Java 测试、前端类型检查、语言包键一致性检查）
+name: ci
+
+on:
+  push:
+    branches: [main, m0, m1, 'release/**', 'feature/**', 'hotfix/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml

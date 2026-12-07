@@ -4,7 +4,7 @@
 
 开源、跨平台的车辆设备模拟器：不用真机，用真实协议连平台，调试、测试、压测都在一个窗口里。
 
-官网：<https://wusim.xiaowuiot.com>
+官网：<https://wusim.xiaowuiot.com>　使用文档：<https://wusim.xiaowuiot.com/guide.html>
 
 > **开发中**，首个版本还没有发布。可以 Watch 本仓库，发布时会收到通知。
 

@@ -139,6 +139,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--ink-3);f
       <a href="#features" data-i18n="navFeatures">功能</a>
       <a href="#protocols" data-i18n="navProtocols">协议</a>
       <a href="#download" data-i18n="navDownload">下载</a>
+      <a href="guide.html" id="guideLink" data-i18n="navGuide">使用文档</a>
     </nav>
     <div class="lang" role="group" aria-label="Language">
       <button data-lang="zh-CN">中文</button><button data-lang="en">EN</button>
@@ -220,8 +221,8 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--ink-3);f
         </div>
       </div>
       <div class="dl">
-        <div><b>Windows</b><span data-i18n="dWin">安装版 · 免安装版（zip）</span><em data-i18n="soon">即将发布</em></div>
-        <div><b>Linux</b><span data-i18n="dLinux">AppImage（免安装）· deb</span><em data-i18n="soon">即将发布</em></div>
+        <div><b>Windows</b><span data-i18n="dWin">安装版 · 免安装版（zip）</span><em id="dlWin" data-i18n="soon">即将发布</em></div>
+        <div><b>Linux</b><span data-i18n="dLinux">AppImage（免安装）· deb</span><em id="dlLinux" data-i18n="soon">即将发布</em></div>
         <div><b>macOS</b><span data-i18n="dMac">Apple 芯片 / Intel</span><em data-i18n="plan">规划中</em></div>
       </div>
     </div>
@@ -274,7 +275,7 @@ const SEG = [
 ];
 const I18N = {
   'zh-CN': {
-    brandSub:'小物学长出品', navFeatures:'功能', navProtocols:'协议', navDownload:'下载',
+    brandSub:'小物学长出品', navFeatures:'功能', navProtocols:'协议', navDownload:'下载', navGuide:'使用文档', dInstaller:'安装版', dPortable:'免安装版',
     badge:'开发中 · 首个版本筹备中',
     title:'不用真机，<br>也能把<em>车载终端</em>的每条报文跑通',
     lead:'Wusim 是一个开源、跨平台的车辆设备模拟器。选一个协议、一种消息就出一条完整报文；改参数报文跟着重算；粘贴现场抓到的报文，马上拆成字段。单台调试、批量压测、轨迹和报警场景都在一个窗口里。',
@@ -306,7 +307,7 @@ const I18N = {
     footBrand:'小物学长', footLearn:'学习站', docTitle:'Wusim · 车辆设备模拟器'
   },
   en: {
-    brandSub:'by 小物学长', navFeatures:'Features', navProtocols:'Protocols', navDownload:'Download',
+    brandSub:'by 小物学长', navFeatures:'Features', navProtocols:'Protocols', navDownload:'Download', navGuide:'Guide', dInstaller:'Installer', dPortable:'Portable',
     badge:'In development · first release coming',
     title:'Run every <em>vehicle terminal</em> message<br>without real hardware',
     lead:'Wusim is an open-source, cross-platform vehicle device simulator. Pick a protocol and a message to get a complete packet; edit a field and the packet is rebuilt instantly; paste a captured packet and see it broken down field by field. Single-device debugging, load testing, routes and alarm scenarios all live in one window.',
@@ -367,11 +368,33 @@ function setLang(lang) {
   document.querySelectorAll('[data-f]').forEach(e => { e.textContent = d[e.dataset.f] || e.dataset.f; });
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   try { localStorage.setItem('wusim-lang', lang); } catch (e) {}
+  document.getElementById('guideLink').href = lang === 'en' ? 'guide-en.html' : 'guide.html';
+  renderDownloads();
 }
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 let saved = null;
 try { saved = localStorage.getItem('wusim-lang'); } catch (e) {}
 setLang(saved || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en'));
+
+// 下载区：取 GitHub 上最新的正式版本，给出各平台直接下载的链接；还没有发布时保持「即将发布」
+var latest = null;
+function renderDownloads() {
+  if (!latest) return;
+  const d = I18N[document.documentElement.lang === 'en' ? 'en' : 'zh-CN'];
+  const find = (suffix) => (latest.assets || []).find(a => a.name.endsWith(suffix));
+  const link = (a, label) => a ? '<a style="color:var(--gold)" href="' + a.browser_download_url + '">' + label + '</a>' : '';
+  const put = (id, parts) => {
+    const html = parts.filter(Boolean).join(' · ');
+    const el = document.getElementById(id);
+    if (html) { el.removeAttribute('data-i18n'); el.innerHTML = latest.tag_name + ' · ' + html; }
+  };
+  put('dlWin', [link(find('-windows-x86_64-setup.exe'), d.dInstaller), link(find('-windows-x86_64-portable.zip'), d.dPortable)]);
+  put('dlLinux', [link(find('-linux-amd64.deb'), 'deb'), link(find('-linux-x86_64.AppImage'), 'AppImage')]);
+}
+fetch('https://api.github.com/repos/xiaowu-iot/wusim/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+  .then(r => r.ok ? r.json() : null)
+  .then(j => { if (j && j.tag_name) { latest = j; renderDownloads(); } })
+  .catch(() => {});
 </script>
 </body>
 </html>

@@ -153,6 +153,7 @@ async function restart() {
           <div class="brandline">
             <img src="/logo.svg" alt="" style="width: 18px" />
             <a href="https://wusim.xiaowuiot.com" target="_blank">{{ t('links.site') }}</a> ·
+            <a :href="locale === 'en' ? 'https://wusim.xiaowuiot.com/guide-en.html' : 'https://wusim.xiaowuiot.com/guide.html'" target="_blank">{{ t('links.guide') }}</a> ·
             <a href="https://github.com/xiaowu-iot/wusim" target="_blank">GitHub</a> ·
             <a href="https://learn.xiaowuiot.com" target="_blank">{{ t('links.learn') }}</a>
           </div>

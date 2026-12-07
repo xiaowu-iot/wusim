@@ -4,7 +4,7 @@
 
 An open-source, cross-platform vehicle device simulator: connect to your platform over real protocols without real hardware, and do debugging, testing and load testing in one window.
 
-Website: <https://wusim.xiaowuiot.com>
+Website: <https://wusim.xiaowuiot.com> · User guide: <https://wusim.xiaowuiot.com/guide-en.html>
 
 > **In development.** The first release is not out yet. Watch this repository to be notified when it ships.
 
