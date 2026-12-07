@@ -106,7 +106,7 @@ const rows = computed(() => (parsed.value?.tree ? flat(parsed.value.tree) : []))
             <tbody>
               <tr v-for="(r, i) in rows" :key="i">
                 <td class="mono" :style="{ paddingLeft: 8 + r.depth * 16 + 'px', color: r.n.children ? 'var(--ink-2)' : '' }">
-                  {{ r.n.name }}<span v-if="r.n.attrs" class="muted"> {{ Object.entries(r.n.attrs).map(([k, v]) => k + '=' + v).join(' ') }}</span>
+                  {{ r.n.name }}<span v-if="r.n.attrs" class="muted" style="margin-left: 6px">{{ Object.entries(r.n.attrs).map(([k, v]) => k + '=' + v).join(' ') }}</span>
                 </td>
                 <td class="mono">{{ r.n.value ?? '' }}</td>
               </tr>
