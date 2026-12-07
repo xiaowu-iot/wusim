@@ -91,7 +91,8 @@ class GbApiTest {
 
         JsonNode detail = get("/api/devices/detail?phone=34020000001320000001");
         assertThat(detail.path("gbRuntime").path("register").asText()).isEqualTo("registered");
-        assertThat(detail.path("gbRuntime").path("notes").toString()).contains("回目录");
+        // 设备发完最后一包才记日志，平台可能先收到应答，等一下
+        waitFor(() -> get("/api/devices/detail?phone=34020000001320000001").path("gbRuntime").path("notes").toString().contains("回目录"));
 
         // 收发日志里是 SIP：消息 ID 是方法名，详情能拆出 MANSCDP 字段树
         waitFor(() -> get("/api/logs?phone=34020000001320000001").toString().contains("Response/Catalog"));
