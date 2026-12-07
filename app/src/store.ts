@@ -21,7 +21,9 @@ export const store = reactive({
   version: '',
   toast: '',
   /** 日志页「在工作台打开」交给工作台的报文 */
-  openInWorkbench: '' as string
+  openInWorkbench: '' as string,
+  /** 定时任务的运行状态推送，场景页订阅 */
+  taskPush: null as unknown
 })
 
 let toastTimer = 0
@@ -77,6 +79,9 @@ function onPush(m: Push): void {
       upsert(m.items as Device[])
       store.stats = m.stats as FleetStats
       if (!store.current && store.devices.length) setCurrent(store.devices[0].phone)
+      break
+    case 'task':
+      store.taskPush = m.task
       break
     case 'devicesRemoved': {
       const gone = new Set(m.phones as string[])

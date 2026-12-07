@@ -6,7 +6,8 @@ import { api, shell, type Health, type Push, type Upd } from './api'
 import { setLang } from './i18n'
 import { fmtTime, msgName } from './proto'
 import { go, loadDevices, setCurrent, startPush, store, toast } from './store'
-import Coming from './views/Coming.vue'
+import Replies from './views/Replies.vue'
+import Scenarios from './views/Scenarios.vue'
 import Devices from './views/Devices.vue'
 import Logs from './views/Logs.vue'
 import Settings from './views/Settings.vue'
@@ -143,12 +144,12 @@ async function autoCheck() {
 
     <main>
       <!-- 切页面不丢工作台的表单、取值方式和日志页的筛选 -->
-      <KeepAlive :include="['Workbench', 'Logs']">
+      <KeepAlive :include="['Workbench', 'Logs', 'Replies']">
       <Workbench v-if="store.page === 'wb'" />
       <Devices v-else-if="store.page === 'dev'" />
       <Logs v-else-if="store.page === 'log'" />
-      <Coming v-else-if="store.page === 'sc'" :what="t('nav.sc')" />
-      <Coming v-else-if="store.page === 'rp'" :what="t('nav.rp')" />
+      <Scenarios v-else-if="store.page === 'sc'" />
+      <Replies v-else-if="store.page === 'rp'" />
       <Settings v-else :health="health" :ui-load-ms="uiLoadMs" :upd="upd" :theme="theme" @theme="applyTheme" />
       </KeepAlive>
     </main>

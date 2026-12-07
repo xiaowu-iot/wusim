@@ -80,6 +80,7 @@ watch(
 
 // ---------------------------------------------------------------- 对话框
 const form = reactive({
+  protocol: 'jt808' as 'jt808' | 'gb32960',
   phone: '13800000001',
   plate: '粤BA0001',
   version: '2019',
@@ -135,29 +136,33 @@ function openDialog(d: 'create' | 'batch' | 'conn') {
   dialog.value = d
 }
 function nextPhone(): string {
-  if (!store.devices.length) return '13800000001'
-  const last = store.devices[store.devices.length - 1].phone
-  try {
-    const n = (BigInt(last) + 1n).toString()
-    return n.padStart(last.length, '0')
-  } catch {
-    return last
-  }
+  const gb = form.protocol === 'gb32960'
+  const same = store.devices.filter((d) => (d.protocol === 'gb32960') === gb)
+  if (!same.length) return gb ? 'LWSIM000000000001' : '13800000001'
+  const last = same[same.length - 1].phone
+  const m = last.match(/^(.*?)(\d+)$/)
+  if (!m) return last
+  return m[1] + (BigInt(m[2]) + 1n).toString().padStart(m[2].length, '0')
+}
+function switchProtocol(p: 'jt808' | 'gb32960') {
+  form.protocol = p
+  form.phone = nextPhone()
+  form.startPhone = nextPhone()
+  form.plate = p === 'gb32960' ? '粤BD00001' : '粤BA0001'
+  form.platePattern = p === 'gb32960' ? '粤BD{00001}' : '粤B{0001}'
+  form.port = p === 'gb32960' ? 7814 : store.connection?.port || 7808
 }
 const batchPreview = computed(() => {
   const out: string[] = []
   const m = form.platePattern.match(/\{(\d+)}/)
-  let start: bigint
-  try {
-    start = BigInt(form.startPhone || '0')
-  } catch {
-    return []
-  }
+  const sm = form.startPhone.match(/^(.*?)(\d+)$/)
+  if (!sm) return []
+  const start = BigInt(sm[2])
   const n = Math.min(form.count, 3)
   for (let i = 0; i < n; i++) {
-    const phone = (start + BigInt(i)).toString().padStart(form.startPhone.length, '0')
+    const phone = sm[1] + (start + BigInt(i)).toString().padStart(sm[2].length, '0')
     const plate = m ? form.platePattern.replace(m[0], String(Number(m[1]) + i).padStart(m[1].length, '0')) : form.platePattern
-    out.push(`${phone}  ${plate}  ${form.versions[i % Math.max(1, form.versions.length)] || ''}`)
+    out.push(`${phone}  ${plate}  ${form.protocol === 'gb32960' ? 'GB/T 32960' : form.versions[i % Math.max(1, form.versions.length)] || ''}`)
   }
   if (form.count > 3) out.push('…')
   return out
@@ -168,12 +173,13 @@ async function submit() {
   try {
     if (dialog.value === 'create') {
       await api('POST', '/devices/create', {
-        phone: form.phone.trim(), plate: form.plate.trim(), version: form.version, host: form.host, port: form.port, online: form.online
+        protocol: form.protocol, phone: form.phone.trim(), plate: form.plate.trim(), version: form.version, host: form.host, port: form.port, online: form.online
       })
       if (!store.current) setCurrent(form.phone.trim())
     } else if (dialog.value === 'batch') {
-      if (!form.versions.length) throw new Error(t('dev.pickVersion'))
+      if (form.protocol === 'jt808' && !form.versions.length) throw new Error(t('dev.pickVersion'))
       const r = await api<{ created: number }>('POST', '/devices/batch', {
+        protocol: form.protocol,
         count: form.count, startPhone: form.startPhone.trim(), plate: form.platePattern, versions: form.versions,
         host: form.host, port: form.port, online: form.online, perSecond: form.perSecond
       })
@@ -252,7 +258,7 @@ onUnmounted(() => clearInterval(tick))
                   <span v-if="x.phone === store.current" class="tag info" style="margin-left: 6px">★</span>
                 </td>
                 <td>{{ x.plate }}</td>
-                <td class="mono">{{ x.version }}</td>
+                <td class="mono">{{ x.protocol === 'gb32960' ? '32960' : x.version }}<span v-if="x.faults?.length" class="tag warn" style="margin-left: 6px" :title="x.faults.join(', ')">{{ t('dev.faultsN', { n: x.faults.length }) }}</span></td>
                 <td class="mono muted">{{ x.host }}:{{ x.port }}</td>
                 <td class="mono">{{ x.up }}</td>
                 <td class="mono">{{ x.down }}</td>
@@ -279,9 +285,11 @@ onUnmounted(() => clearInterval(tick))
         <div class="card-b">
           <div class="kv">
             <span>{{ t('dev.col.plate') }}</span><span>{{ d.plate }}</span>
-            <span>{{ t('dev.col.version') }}</span><span>JT/T 808-{{ d.version }}</span>
+            <span>{{ t('dev.col.version') }}</span><span>{{ d.protocol === 'gb32960' ? 'GB/T 32960' : 'JT/T 808-' + d.version }}</span>
+            <template v-if="detail?.soc !== undefined"><span>SOC</span><span>{{ detail.soc }}%</span></template>
+            <template v-if="d.faults?.length"><span>{{ t('dev.faults') }}</span><span>{{ d.faults.map((f) => t('sc.f.' + f + '.name')).join('、') }}{{ d.faultScale !== 1 ? ' ×' + Math.round(1 / d.faultScale) : '' }}</span></template>
             <span>{{ t('dev.col.platform') }}</span><span>{{ d.host }}:{{ d.port }}</span>
-            <span>{{ t('dev.authCode') }}</span><span>{{ (detail?.authCode as string) || '—' }}</span>
+            <template v-if="d.protocol !== 'gb32960'"><span>{{ t('dev.authCode') }}</span><span>{{ (detail?.authCode as string) || '—' }}</span></template>
             <template v-if="detail?.imei"><span>IMEI</span><span>{{ detail.imei }}</span></template>
             <template v-if="detail?.terminalId"><span>{{ t('dev.terminalId') }}</span><span>{{ detail.terminalId }}</span></template>
             <template v-if="detail?.position">
@@ -322,10 +330,14 @@ onUnmounted(() => clearInterval(tick))
           <button @click="dialog = ''">×</button>
         </div>
         <div class="db">
+          <div class="seg" v-if="dialog === 'create' || dialog === 'batch'" style="margin-bottom: 12px; width: fit-content">
+            <button :class="{ on: form.protocol === 'jt808' }" @click="switchProtocol('jt808')">JT/T 808</button>
+            <button :class="{ on: form.protocol === 'gb32960' }" @click="switchProtocol('gb32960')">GB/T 32960</button>
+          </div>
           <div class="fgrid" v-if="dialog === 'create'">
-            <div class="fitem"><label>{{ t('dev.col.phone') }}</label><input class="in mono" v-model="form.phone" /></div>
+            <div class="fitem"><label>{{ form.protocol === 'gb32960' ? 'VIN' : t('dev.col.phone') }}</label><input class="in mono" v-model="form.phone" /></div>
             <div class="fitem"><label>{{ t('dev.col.plate') }}</label><input class="in" v-model="form.plate" /></div>
-            <div class="fitem">
+            <div class="fitem" v-if="form.protocol === 'jt808'">
               <label>{{ t('dev.col.version') }}</label>
               <select class="in" v-model="form.version"><option>2019</option><option>2013</option><option>2011</option></select>
             </div>
@@ -338,10 +350,10 @@ onUnmounted(() => clearInterval(tick))
           <template v-if="dialog === 'batch'">
             <div class="fgrid">
               <div class="fitem"><label>{{ t('dev.count') }}</label><input class="in mono" type="number" min="1" max="10000" v-model.number="form.count" /></div>
-              <div class="fitem"><label>{{ t('dev.startPhone') }}</label><input class="in mono" v-model="form.startPhone" /></div>
+              <div class="fitem"><label>{{ form.protocol === 'gb32960' ? t('dev.startVin') : t('dev.startPhone') }}</label><input class="in mono" v-model="form.startPhone" /></div>
               <div class="fitem"><label>{{ t('dev.plateRule') }} <span class="hint">{{ t('dev.plateRuleHint') }}</span></label><input class="in" v-model="form.platePattern" /></div>
               <div class="fitem"><label>{{ t('dev.perSecondLabel') }}</label><input class="in mono" type="number" min="1" v-model.number="form.perSecond" /></div>
-              <div class="fitem wide">
+              <div class="fitem wide" v-if="form.protocol === 'jt808'">
                 <label>{{ t('dev.versionsMix') }}</label>
                 <div class="row">
                   <label class="check" v-for="v in ['2019', '2013', '2011']" :key="v"><input type="checkbox" class="chk" :value="v" v-model="form.versions" />{{ v }}</label>

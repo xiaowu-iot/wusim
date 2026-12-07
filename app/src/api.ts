@@ -98,6 +98,9 @@ export type Device = {
   heartbeatInterval: number
   activeSafety: boolean
   video: boolean
+  protocol: 'jt808' | 'gb32960'
+  faults: string[]
+  faultScale: number
   status: 'idle' | 'connecting' | 'registering' | 'authenticating' | 'online' | 'offline'
   detail: string | null
   since: number
@@ -194,3 +197,28 @@ export type Mode = { mode: 'var' | 'random' | 'inc'; min?: number; max?: number;
 export type Modes = Record<string, Mode>
 export type Favorite = { id: string; name: string; msg: string; head: { version: string; phone?: string; follow?: boolean }; values: Values; modes: Modes }
 export type Settings = { timeZone: string; logToDisk: boolean; logRetentionDays: number; autoCheckUpdate: boolean }
+
+export type Task = {
+  id: string
+  name: string
+  favoriteId: string
+  favoriteName: string | null
+  msg: string | null
+  phones: string[]
+  intervalSec: number
+  maxRuns: number
+  running: boolean
+  runs: number
+  lastAt: number
+  lastError: string | null
+}
+export type ReplyRow = {
+  msgId: string
+  name: string
+  defaultBehavior: string
+  behavior: string
+  delayMs: number
+  customId: string
+  customBody: string
+  hits: number
+}

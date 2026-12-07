@@ -276,7 +276,10 @@
     "importCsv": "Import CSV",
     "exportCsv": "Export CSV",
     "imported": "Imported {n}, skipped {s} existing",
-    "csvHint": "Columns: phone,plate,version,host,port (last two optional)"
+    "csvHint": "Columns: phone,plate,version,host,port (last two optional)",
+    "startVin": "First VIN",
+    "faultsN": "{n} scenario(s)",
+    "faults": "Scenarios"
   },
   "log": {
     "search": "Search message ID, phone",
@@ -374,6 +377,12 @@
       "8804": "Start recording",
       "8805": "Single stored media upload",
       "8900": "Pass-through down",
+      "9003": "Query AV attributes",
+      "9101": "Realtime AV request",
+      "9102": "Realtime AV control",
+      "9201": "Playback request",
+      "9205": "Query resources",
+      "9208": "Alarm attachment upload",
       "0001": "Terminal general response",
       "0002": "Heartbeat",
       "0003": "Logout",
@@ -738,6 +747,35 @@
       "4": "CDMA2000",
       "5": "TD-LTE",
       "7": "Other"
+    },
+    "def": {
+      "8103": "Applies the parameters, replies success",
+      "8104": "Replies 0x0104 with all parameters",
+      "8105": "Replies success; reset / close-link commands reconnect",
+      "8106": "Replies 0x0104 with the given parameters",
+      "8107": "Replies 0x0107",
+      "8108": "Replies success, reports 0x0108 after 3 s",
+      "8201": "Replies 0x0201 with the current position",
+      "8202": "Replies success, reports at the given interval",
+      "8203": "Replies success, clears the confirmed alarm bits",
+      "8204": "Replies success",
+      "8300": "Replies success",
+      "8500": "Replies 0x0500, door state follows",
+      "8600": "Replies success, checks area entry / exit",
+      "8601": "Replies success",
+      "8602": "Same as above",
+      "8604": "Same as above",
+      "8606": "Same as above",
+      "8608": "Replies 0x0608",
+      "8801": "Replies 0x0805, then uploads the picture in 0x0801 packets",
+      "8802": "Replies 0x0802",
+      "9003": "Replies 0x1003",
+      "9101": "Replies success, pushes H.264 to the media server",
+      "9102": "Replies success, stops / pauses / switches stream",
+      "9201": "Replies 0x1205 and streams",
+      "9205": "Replies 0x1205 with recordings",
+      "9208": "Replies success, uploads pictures to the attachment server",
+      "8A00": "Replies success"
     }
   },
   "tree": {
@@ -768,5 +806,135 @@
     "附加信息 ID": "Info ID",
     "长度": "Length",
     "值": "Value"
+  },
+  "sc": {
+    "f": {
+      "drive": {
+        "name": "Driving on roads",
+        "short": "Real Shenzhen roads, always on",
+        "desc": "Every vehicle drives a real Shenzhen road: speeds up and slows down with traffic, stops at lights, takes breaks; position, speed, mileage and fuel change continuously and resume where they stopped. All JT/T 808 devices do this by default."
+      },
+      "active-safety": {
+        "name": "Active safety alarms",
+        "short": "ADAS / DSM alarms with attachments",
+        "desc": "While driving, random ADAS (forward collision, lane departure…) and DSM (fatigue, smoking, phone…) alarms are raised with 0x64 / 0x65 in the location; after the platform sends 0x9208 the pictures are uploaded to the attachment server."
+      },
+      "backfill": {
+        "name": "Blind area backfill",
+        "short": "Offline, then 0x0704",
+        "desc": "Goes offline after a while and keeps locations; after reconnecting it sends them in 0x0704 (blind area batch)."
+      },
+      "overspeed": {
+        "name": "Speeding",
+        "short": "Goes over the limit and back",
+        "desc": "Periodically exceeds the speed limit and sets the speeding alarm bit according to the terminal parameters, cleared when back under."
+      },
+      "fatigue": {
+        "name": "Fatigue driving",
+        "short": "Continuous driving alarm",
+        "desc": "Never stops; after the continuous-driving limit it warns, then sets the fatigue alarm bit; after a while the driver rests and the alarm clears."
+      },
+      "emergency": {
+        "name": "Emergency alarm",
+        "short": "Panic button pressed",
+        "desc": "Periodically presses the panic button (alarm bit 0); cleared after the platform confirms with 0x8203, or reset by the driver later."
+      },
+      "auth-fail": {
+        "name": "Auth failure",
+        "short": "Wrong auth code",
+        "desc": "Authenticates with a wrong code and retries after being rejected, to test how the platform handles illegal terminals."
+      },
+      "invalid-fix": {
+        "name": "Invalid fix",
+        "short": "Loses satellites",
+        "desc": "Periodically loses the fix: status bit \"not fixed\", coordinates jump between the last valid value and 0,0."
+      },
+      "drift": {
+        "name": "Position drift",
+        "short": "Occasional jumps",
+        "desc": "Now and then one point jumps 1–2 km away and the next comes back, to test track filtering."
+      },
+      "bad-frame": {
+        "name": "Bad frames",
+        "short": "0x0200 with a wrong checksum",
+        "desc": "Periodically sends a 0x0200 with a wrong checksum, to test how the platform handles bad frames."
+      },
+      "clock-skew": {
+        "name": "Clock skew",
+        "short": "8 hours behind",
+        "desc": "The terminal clock runs on UTC, so reported times are 8 hours behind Beijing time."
+      },
+      "offline": {
+        "name": "Gone offline",
+        "short": "Disconnects for good",
+        "desc": "Goes online, then disconnects after a while and never comes back, to test offline detection."
+      }
+    },
+    "noTarget": "No devices to apply to (not for GB/T 32960 devices)",
+    "applied": "Turned on for {n} device(s)",
+    "removed": "Turned off for {n} device(s)",
+    "restarted": "{n} online device(s) reconnected",
+    "driveNote": "This is the default behavior. Pick a scenario on the left for alarms, backfill and so on.",
+    "scope": "Apply to",
+    "scopeSelected": "{n} selected on the Devices page",
+    "scopeCurrent": "Current device {p}",
+    "scopeAll": "All JT/T 808 devices ({n})",
+    "scopeKeep": "Keep the {n} device(s)",
+    "pace": "Pace",
+    "pace1": "Normal (every few minutes)",
+    "pace10": "Demo (10× faster)",
+    "pace100": "Fast (100× faster)",
+    "apply": "Turn on ({n})",
+    "remove": "Turn off ({n})",
+    "holders": "Devices with this scenario: {n}",
+    "restartNote": "Online devices reconnect once to run with the new scenarios.",
+    "tasks": "Scheduled tasks",
+    "tasksSub": "Send a favorite packet to devices at an interval; variables, random and increment fields are filled each time",
+    "newTask": "New task",
+    "taskName": "Name",
+    "taskPacket": "Packet (favorite)",
+    "taskDevices": "Devices",
+    "taskInterval": "Interval",
+    "taskRuns": "Sent",
+    "taskLast": "Last run",
+    "taskMax": "Stop after (0 = never)",
+    "running": "Running",
+    "stopped": "Stopped",
+    "favGone": "(favorite deleted)",
+    "start": "Start",
+    "stop": "Stop",
+    "taskDelete": "Delete task \"{name}\"?",
+    "noTasks": "No tasks yet. Save a packet as a favorite in the workbench first.",
+    "needFavorite": "No favorite packets yet. Click \"Favorite\" in the workbench: "
+  },
+  "rp": {
+    "desc": "Platform commands are handled as set here, effective immediately for all devices. Test the platform's error handling: failures, no reply, timeouts, disconnects.",
+    "upgrade": "Upgrade result",
+    "up": {
+      "0": "Success",
+      "1": "Failure",
+      "2": "Cancelled"
+    },
+    "reset": "Reset all",
+    "confirmReset": "Reset every command to default and clear the hit counts?",
+    "saved": "{id} saved",
+    "command": "Command",
+    "default": "Default behavior",
+    "behavior": "Handling",
+    "param": "Parameter",
+    "hits": "Hits",
+    "b": {
+      "normal": "Default",
+      "fail": "Reply failure",
+      "error": "Reply message error",
+      "unsupported": "Reply unsupported",
+      "ignore": "No reply",
+      "delay": "Delay",
+      "custom": "Custom packet",
+      "disconnect": "Disconnect"
+    },
+    "customId": "Reply message ID",
+    "customBodyTip": "Body in hex; {'{replySerial}'} and {'{replyId}'} become this command's serial and ID",
+    "note": "JT/T 1078 streams use frames rendered by the simulator and active-safety attachments are generated pictures; your own videos and pictures come in v0.2."
   }
 }
