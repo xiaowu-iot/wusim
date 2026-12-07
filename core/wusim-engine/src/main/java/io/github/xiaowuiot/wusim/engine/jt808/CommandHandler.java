@@ -237,9 +237,12 @@ final class CommandHandler {
         log.info("{} 收到升级包：类型 {}，版本 {}，{} 字节，开始升级", tag, up.getType(), up.getVersion(), up.getData().length);
         // 模拟写固件、重启的耗时，然后报升级结果
         terminal.schedule(UPGRADE_TIME, link -> {
-            terminal.firmware(up.getVersion());
-            link.send(MessageId.UPGRADE_RESULT, new UpgradeResult(up.getType(), UpgradeResult.SUCCESS));
-            log.info("{} 升级完成，当前版本 {}", tag, up.getVersion());
+            int result = terminal.upgradeResult();
+            if (result == UpgradeResult.SUCCESS) {
+                terminal.firmware(up.getVersion());
+            }
+            link.send(MessageId.UPGRADE_RESULT, new UpgradeResult(up.getType(), result));
+            log.info("{} 升级{}，当前版本 {}", tag, result == UpgradeResult.SUCCESS ? "完成" : "失败（应答规则）", terminal.firmware());
         });
     }
 

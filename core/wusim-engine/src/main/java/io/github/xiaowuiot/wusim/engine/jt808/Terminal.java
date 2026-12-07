@@ -316,6 +316,7 @@ public final class Terminal {
                 return true;
             }
             stats.authFailures.increment();
+            status(EngineListener.Status.OFFLINE, "鉴权被拒（故障场景：故意用错误的鉴权码），" + timing.authRetry().toSeconds() + " 秒后重试");
             log.info("{} 鉴权被拒（故障场景：故意用错误的鉴权码），{} 秒后重试", profile.tag(), timing.authRetry().toSeconds());
             pauseOnLink(l, timing.authRetry());
         }
@@ -457,7 +458,23 @@ public final class Terminal {
             log.debug("{} 收到 0x{} {} {}", profile.tag(), String.format("%04X", id), MessageId.name(id), msg.getBody());
         }
         try {
-            commands.handle(l, msg);
+            ReplyPolicy.Reply r = replyFor(id);
+            switch (r.kind()) {
+                case NORMAL -> commands.handle(l, msg);
+                case RESULT -> l.reply(msg.getHeader(), r.result());
+                case IGNORE -> log.debug("{} 按应答规则不回 0x{}", profile.tag(), String.format("%04X", id));
+                case DELAY -> schedule(Duration.ofMillis(r.delayMs()), link -> commands.handle(link, msg));
+                case CUSTOM -> {
+                    String body = r.customBody() == null ? "" : r.customBody()
+                            .replace("{replySerial}", String.format("%04X", msg.getHeader().getSerialNo()))
+                            .replace("{replyId}", String.format("%04X", id));
+                    l.send(r.customId(), java.util.HexFormat.of().parseHex(body.replaceAll("[^0-9A-Fa-f]", "")));
+                }
+                case DISCONNECT -> {
+                    disconnectReason = "按应答规则收到 0x" + String.format("%04X", id) + " 后断开连接";
+                    l.close();
+                }
+            }
         } catch (RuntimeException ex) {
             // 一条指令处理出错不能让终端掉线
             log.warn("{} 处理 {} 出错：{}", profile.tag(), msg.getHeader(), ex.toString());
@@ -467,6 +484,22 @@ public final class Terminal {
     /**
      * 立即报一次位置（报警状态变了、平台要求时），下一次定时上报从现在重新计时
      */
+    /** 平台下发的指令（不含应答类消息）按应答规则处理 */
+    private ReplyPolicy.Reply replyFor(int id) {
+        if (id < 0x8000 || id == MessageId.PLATFORM_GENERAL_RESPONSE || id == MessageId.REGISTER_RESPONSE
+                || id == MessageId.SERVER_TIME_RESPONSE) {
+            return ReplyPolicy.Reply.NORMAL;
+        }
+        ReplyPolicy p = context.replies();
+        ReplyPolicy.Reply r = p == null ? null : p.decide(profile.phone(), id);
+        return r == null ? ReplyPolicy.Reply.NORMAL : r;
+    }
+
+    int upgradeResult() {
+        ReplyPolicy p = context.replies();
+        return p == null ? 0 : p.upgradeResult();
+    }
+
     void reportNow() {
         nextReportAt = now();
     }

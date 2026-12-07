@@ -5,6 +5,9 @@ import io.github.xiaowuiot.wusim.engine.config.ServerAddress;
 import io.github.xiaowuiot.wusim.engine.config.SimulatorOptions;
 import io.github.xiaowuiot.wusim.engine.config.VersionMode;
 import io.github.xiaowuiot.wusim.engine.fault.Fault;
+import io.github.xiaowuiot.wusim.engine.fault.FaultTiming;
+import io.github.xiaowuiot.wusim.engine.gb32960.EvVehicle;
+import io.github.xiaowuiot.wusim.engine.jt808.ReplyPolicy;
 import io.github.xiaowuiot.wusim.engine.jt808.AuthCodeStore;
 import io.github.xiaowuiot.wusim.engine.jt808.Terminal;
 import io.github.xiaowuiot.wusim.engine.jt808.TerminalProfile;
@@ -58,13 +61,30 @@ public final class Fleet implements AutoCloseable {
      * @param activeSafety      是否产生主动安全报警
      * @param video             是否响应 1078 音视频指令
      * @param faults            故障场景，一般为空
+     * @param faultScale        故障场景的节奏：1 是默认节奏（几分钟出一次），0.1 表示压缩到十分之一（演示用）
+     * @param protocol          jt808 或 gb32960（新能源车，phone 是 VIN，版本、主动安全、音视频、故障场景不适用）
      */
     public record Device(int vehicleNo, String phone, String plate, Jt808Version version, ServerAddress server,
                          Duration reportInterval, Duration heartbeatInterval, boolean activeSafety, boolean video,
-                         Set<Fault> faults) {
+                         Set<Fault> faults, double faultScale, String protocol) {
+
+        public static final String JT808 = "jt808";
+        public static final String GB32960 = "gb32960";
 
         public Device {
             faults = faults == null ? Set.of() : Set.copyOf(faults);
+            faultScale = faultScale <= 0 ? 1 : faultScale;
+            protocol = protocol == null || protocol.isBlank() ? JT808 : protocol;
+        }
+
+        public Device(int vehicleNo, String phone, String plate, Jt808Version version, ServerAddress server,
+                      Duration reportInterval, Duration heartbeatInterval, boolean activeSafety, boolean video,
+                      Set<Fault> faults) {
+            this(vehicleNo, phone, plate, version, server, reportInterval, heartbeatInterval, activeSafety, video, faults, 1, JT808);
+        }
+
+        public boolean gb() {
+            return GB32960.equals(protocol);
         }
     }
 
@@ -80,10 +100,24 @@ public final class Fleet implements AutoCloseable {
     private final EngineListener listener;
     private final Map<String, Slot> slots = new ConcurrentHashMap<>();
     private volatile boolean closed;
+    private volatile ReplyPolicy replies = ReplyPolicy.DEFAULT;
+    /** 给每个终端的上下文用：委托给当前的 replies，改了规则不用重启终端 */
+    private final ReplyPolicy livePolicy = new ReplyPolicy() {
+        @Override
+        public Reply decide(String phone, int msgId) {
+            return replies.decide(phone, msgId);
+        }
 
-    /** 一台终端的位置：当前在跑的 Terminal（没有就是 null），以及排队中的启停动作 */
+        @Override
+        public int upgradeResult() {
+            return replies.upgradeResult();
+        }
+    };
+
+    /** 一台终端的位置：当前在跑的 Terminal 或 32960 车辆（没有就是 null），以及排队中的启停动作 */
     private static final class Slot {
         volatile Terminal terminal;
+        volatile EvVehicle ev;
         CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
     }
 
@@ -112,14 +146,27 @@ public final class Fleet implements AutoCloseable {
         if (closed) {
             throw new IllegalStateException("已关闭");
         }
+        Duration wait = delay == null ? Duration.ZERO : delay;
+        if (d.gb()) {
+            if (d.phone() == null || !d.phone().matches("[0-9A-Z]{17}")) {
+                throw new IllegalArgumentException("VIN 要 17 位大写字母或数字：" + d.phone());
+            }
+            return enqueue(d.phone(), slot -> {
+                stopSlot(slot);
+                EvVehicle ev = new EvVehicle(d.vehicleNo(), d.phone(), d.server(), d.reportInterval(), d.heartbeatInterval(),
+                        routes.routeFor(d.vehicleNo() + routes.routes().size() / 2), bootstrap, stats, vehicleStates, listener);
+                slot.ev = ev;
+                ev.start(wait);
+            });
+        }
         // 参数不合法（比如 2013 版用了 13 位终端号）在这里就抛出去，不放进队列
         TerminalProfile profile = new TerminalProfile(d.vehicleNo(), d.phone(), d.plate(), d.version(), d.faults());
         SimulatorContext context = contextFor(d);
         return enqueue(d.phone(), slot -> {
-            stopAndWait(slot.terminal);
+            stopSlot(slot);
             Terminal t = new Terminal(profile, context);
             slot.terminal = t;
-            t.start(delay == null ? Duration.ZERO : delay);
+            t.start(wait);
         });
     }
 
@@ -127,10 +174,7 @@ public final class Fleet implements AutoCloseable {
      * 下线：停掉这台终端（会断开连接，不再重连）
      */
     public CompletableFuture<Void> offline(String phone) {
-        return enqueue(phone, slot -> {
-            stopAndWait(slot.terminal);
-            slot.terminal = null;
-        });
+        return enqueue(phone, slot -> stopSlot(slot));
     }
 
     /**
@@ -146,6 +190,23 @@ public final class Fleet implements AutoCloseable {
     /**
      * 正在跑的终端（连接中、在线、等重连都算）
      */
+    /** 正在跑的 32960 车辆 */
+    public Optional<EvVehicle> ev(String phone) {
+        Slot s = slots.get(phone);
+        return Optional.ofNullable(s == null ? null : s.ev);
+    }
+
+    /** 这台设备在跑（808 终端或 32960 车辆） */
+    public boolean running(String phone) {
+        Slot s = slots.get(phone);
+        return s != null && (s.terminal != null || s.ev != null);
+    }
+
+    /** 换应答规则，在跑的终端马上生效 */
+    public void replies(ReplyPolicy p) {
+        this.replies = p == null ? ReplyPolicy.DEFAULT : p;
+    }
+
     public Optional<Terminal> terminal(String phone) {
         Slot s = slots.get(phone);
         return Optional.ofNullable(s == null ? null : s.terminal);
@@ -179,8 +240,9 @@ public final class Fleet implements AutoCloseable {
                 .versionMode(VersionMode.V2019)
                 .reportInterval(d.reportInterval()).heartbeatInterval(d.heartbeatInterval())
                 .noFaults(true).activeSafety(d.activeSafety()).video(d.video())
+                .faultTiming(FaultTiming.defaults().scaled(d.faultScale()))
                 .build();
-        return new SimulatorContext(o, stats, authCodes, vehicleStates, bootstrap, routes, offload, listener);
+        return new SimulatorContext(o, stats, authCodes, vehicleStates, bootstrap, routes, offload, listener, livePolicy);
     }
 
     private synchronized CompletableFuture<Void> enqueue(String phone, java.util.function.Consumer<Slot> action) {
@@ -188,6 +250,21 @@ public final class Fleet implements AutoCloseable {
         CompletableFuture<Void> next = slot.chain.handle((v, e) -> null).thenRunAsync(() -> action.accept(slot), offload);
         slot.chain = next;
         return next;
+    }
+
+    private static void stopSlot(Slot slot) {
+        stopAndWait(slot.terminal);
+        slot.terminal = null;
+        EvVehicle ev = slot.ev;
+        if (ev != null) {
+            ev.stop();
+            try {
+                ev.join(STOP_WAIT);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            slot.ev = null;
+        }
     }
 
     private static void stopAndWait(Terminal t) {
@@ -210,9 +287,13 @@ public final class Fleet implements AutoCloseable {
             if (t != null) {
                 t.stop();
             }
+            EvVehicle ev = s.ev;
+            if (ev != null) {
+                ev.stop();
+            }
         });
         for (Slot s : slots.values()) {
-            stopAndWait(s.terminal);
+            stopSlot(s);
         }
         offload.shutdownNow();
         authCodes.close();

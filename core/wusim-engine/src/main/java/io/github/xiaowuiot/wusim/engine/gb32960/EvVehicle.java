@@ -1,5 +1,6 @@
 package io.github.xiaowuiot.wusim.engine.gb32960;
 
+import io.github.xiaowuiot.wusim.engine.EngineListener;
 import io.github.xiaowuiot.protocol.gb32960.Gb32960;
 import io.github.xiaowuiot.protocol.gb32960.GbFrame;
 import io.github.xiaowuiot.protocol.gb32960.GbFrameDecoder;
@@ -64,11 +65,22 @@ public final class EvVehicle {
     private long lastMotionAt;
     private long lastSavedAt;
     private boolean failureLogged;
+    private final EngineListener listener;
 
     public EvVehicle(int vehicleNo, ServerAddress server, Duration interval, Duration heartbeat, Polyline route,
                      Bootstrap bootstrap, SimulatorStats stats, VehicleStateStore states) {
+        this(vehicleNo, Gb32960Frames.vinOf(vehicleNo), server, interval, heartbeat, route, bootstrap, stats, states,
+                EngineListener.NONE);
+    }
+
+    /**
+     * 桌面版用：VIN 由界面指定，状态和收发报文报给 listener
+     */
+    public EvVehicle(int vehicleNo, String vin, ServerAddress server, Duration interval, Duration heartbeat, Polyline route,
+                     Bootstrap bootstrap, SimulatorStats stats, VehicleStateStore states, EngineListener listener) {
         this.vehicleNo = vehicleNo;
-        this.vin = Gb32960Frames.vinOf(vehicleNo);
+        this.vin = vin;
+        this.listener = listener == null ? EngineListener.NONE : listener;
         this.iccid = "8986" + String.format("%016d", vehicleNo);
         this.server = server;
         this.interval = interval;
@@ -122,15 +134,26 @@ public final class EvVehicle {
         } catch (RuntimeException e) {
             log.error("32960 车辆 {} 线程异常退出", vin, e);
         } finally {
+            status(EngineListener.Status.STOPPED, null);
             saveState();
+        }
+    }
+
+    private void status(EngineListener.Status s, String detail) {
+        try {
+            listener.status(vin, s, detail);
+        } catch (RuntimeException ignored) {
+            // 监听方出错不影响车辆
         }
     }
 
     private void session() throws InterruptedException {
         Channel ch;
+        status(EngineListener.Status.CONNECTING, server.toString());
         try {
             ch = connect().get(CONNECT_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
         } catch (ExecutionException | TimeoutException e) {
+            status(EngineListener.Status.OFFLINE, "连接平台 " + server + " 失败：" + (e instanceof ExecutionException ? e.getCause() : e).getMessage());
             if (!failureLogged) {
                 failureLogged = true;
                 log.warn("32960 车辆 {} 连接 {} 失败（{}），自动重试", vin, server,
@@ -142,24 +165,31 @@ public final class EvVehicle {
         channel = ch;
         inbox.clear();
         loginSerial = (loginSerial + 1) & 0xFFFF;
+        status(EngineListener.Status.AUTHENTICATING, null);
         ch.writeAndFlush(Gb32960Frames.login(vin, BeijingTime.now(), loginSerial, iccid));
         stats.gbSent.increment();
         GbFrame reply = awaitLoginReply(ch);
         if (reply != null && reply.response != GbFrame.OK) {
             log.warn("32960 车辆 {} 登入被拒，应答标志 0x{}", vin, Integer.toHexString(reply.response));
+            status(EngineListener.Status.OFFLINE, "登入被拒，应答标志 0x" + Integer.toHexString(reply.response));
             ch.close();
             return;
         }
         if (reply == null && !ch.isActive()) {
+            status(EngineListener.Status.OFFLINE, "登入过程中连接断开");
             return;
         }
         backoff.reset();
         stats.gbOnline.incrementAndGet();
         log.info("32960 车辆 {} 登入{}（#{}，SOC {}%）", vin, reply == null ? "（平台没有应答，按成功处理）" : "成功", vehicleNo,
                 Math.round(battery.soc()));
+        status(EngineListener.Status.ONLINE, null);
         try {
             online(ch);
         } finally {
+            if (!stopped) {
+                status(EngineListener.Status.OFFLINE, "连接断开");
+            }
             stats.gbOnline.decrementAndGet();
             channel = null;
             ch.close();
@@ -247,6 +277,9 @@ public final class EvVehicle {
         bootstrap.clone().handler(new ChannelInitializer<>() {
             @Override
             protected void initChannel(Channel c) {
+                if (listener != EngineListener.NONE) {
+                    c.pipeline().addLast(GbTap.NAME, new GbTap(vin, listener));
+                }
                 c.pipeline().addLast(new GbFrameDecoder()).addLast(ENCODER).addLast(new SimpleChannelInboundHandler<GbFrame>() {
                     @Override
                     protected void channelRead0(ChannelHandlerContext ctx, GbFrame msg) {
@@ -272,6 +305,16 @@ public final class EvVehicle {
             }
         });
         return f;
+    }
+
+    /** 当前位置、速度 */
+    public io.github.xiaowuiot.wusim.engine.motion.MotionSnapshot motionSnapshot() {
+        return motion.snapshot();
+    }
+
+    /** 电池 SOC，% */
+    public double soc() {
+        return battery.soc();
     }
 
     public String vin() {
