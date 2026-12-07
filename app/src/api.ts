@@ -8,10 +8,12 @@ if (fromUrl) {
 if (params.get('shell')) {
   sessionStorage.setItem('wusim-shell', params.get('shell') as string)
 }
-if (fromUrl || params.get('shell')) {
+if (fromUrl || params.get('shell') || params.get('page')) {
   history.replaceState(null, '', location.pathname)
 }
 
+/** 地址栏 ?page=dev 直接打开某一页（文档截图、外部链接用） */
+export const initialPage = params.get('page')
 export const token = sessionStorage.getItem('wusim-token') || 'dev'
 export const shell = sessionStorage.getItem('wusim-shell') || 'browser'
 

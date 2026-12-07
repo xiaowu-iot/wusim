@@ -937,5 +937,17 @@
     "customId": "Reply message ID",
     "customBodyTip": "Body in hex; {'{replySerial}'} and {'{replyId}'} become this command's serial and ID",
     "note": "JT/T 1078 streams use frames rendered by the simulator and active-safety attachments are generated pictures; your own videos and pictures come in v0.2."
+  },
+  "gb32960": {
+    "m": {
+      "01": "Vehicle login",
+      "02": "Realtime report",
+      "03": "Reissued report",
+      "04": "Vehicle logout",
+      "05": "Platform login",
+      "06": "Platform logout",
+      "07": "Heartbeat",
+      "08": "Time sync"
+    }
   }
 }
