@@ -1,0 +1,23 @@
+[package]
+name = "wusim"
+version = "0.1.0"
+description = "Wusim 车辆设备模拟器"
+authors = ["小物学长"]
+license = "Apache-2.0"
+repository = "https://github.com/xiaowu-iot/wusim"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

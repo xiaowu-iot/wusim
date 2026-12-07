@@ -1,0 +1,120 @@
+# 发布：推 vX.Y.Z 标签触发。两个平台构建、冒烟 → 生成签名的 latest.json 和 SHA256SUMS → 建 GitHub Release 草稿。
+# 草稿要人工检查（各平台装一遍、跑一遍冒烟）后在网页上点「发布」，发布后老版本才会提示更新。
+#
+# 需要仓库 secret WUSIM_UPDATE_KEY：更新签名私钥的内容（update-tool keygen 生成的那一行），由维护者自己放，不进仓库。
+# 更新说明：build/notes/vX.Y.Z.zh.md、build/notes/vX.Y.Z.en.md（没有就只写版本号）
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "标签 $GITHUB_REF_NAME 不是 vX.Y.Z"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-22.04
+    env:
+      V: ${{ needs.version.outputs.version }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: wusim-windows
+          path: dist/windows
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: wusim-linux
+          path: dist/linux
+
+      - name: 检查签名私钥
+        env:
+          WUSIM_UPDATE_KEY: ${{ secrets.WUSIM_UPDATE_KEY }}
+        run: |
+          if [ -z "$WUSIM_UPDATE_KEY" ]; then
+            echo "::error::没有配置 secret WUSIM_UPDATE_KEY（更新签名私钥），不能生成 latest.json"
+            exit 1
+          fi
+
+      - name: 整理发布文件
+        run: |
+          mkdir -p release
+          # 内核和前端组件和平台无关，用 Linux 构建的那份（两个平台各引用同一个文件，SHA-256 才一致）
+          cp "dist/linux/wusim-app-$V.zip" release/
+          cp dist/windows/wusim-runtime-*-windows-x86_64.zip dist/windows/wusim-shell-*-windows-x86_64.zip release/
+          cp dist/linux/wusim-runtime-*-linux-x86_64.zip dist/linux/wusim-shell-*-linux-x86_64.zip release/
+          cp "dist/windows/Wusim-$V-windows-x86_64-setup.exe" "dist/windows/Wusim-$V-windows-x86_64-portable.zip" release/
+          cp "dist/linux/Wusim-$V-linux-amd64.deb" "dist/linux/Wusim-$V-linux-x86_64.AppImage" "dist/linux/Wusim-$V-linux-x86_64-portable.zip" release/
+          ls -la release
+
+      - name: 生成签名的 latest.json
+        env:
+          WUSIM_UPDATE_KEY: ${{ secrets.WUSIM_UPDATE_KEY }}
+        run: |
+          unzip -o -q "release/wusim-app-$V.zip" wusim-core.jar -d tool
+          zh="Wusim $V"; en="Wusim $V"
+          [ -f "build/notes/v$V.zh.md" ] && zh=$(cat "build/notes/v$V.zh.md")
+          [ -f "build/notes/v$V.en.md" ] && en=$(cat "build/notes/v$V.en.md")
+          base="https://github.com/xiaowu-iot/wusim/releases/download/$TAG/"
+          for p in windows-x86_64 linux-x86_64; do
+            rt=$(ls release/wusim-runtime-*-$p.zip); rtv=$(basename "$rt" | sed -e 's/^wusim-runtime-//' -e "s/-$p.zip$//")
+            extra=()
+            [ "$p" = windows-x86_64 ] && extra=(--installer "release/Wusim-$V-windows-x86_64-setup.exe")
+            java -jar tool/wusim-core.jar update-tool manifest --version "$V" --platform "$p" --base-url "$base" \
+              --component "app=$V=release/wusim-app-$V.zip" --component "runtime=$rtv=$rt" \
+              --component "shell=$V=release/wusim-shell-$V-$p.zip" "${extra[@]}" \
+              --notes-zh "$zh" --notes-en "$en" --out release/latest.json
+          done
+          cat release/latest.json
+
+      - name: SHA256SUMS
+        working-directory: release
+        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+
+      - name: 建 Release 草稿
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            [ -f "build/notes/v$V.zh.md" ] && { cat "build/notes/v$V.zh.md"; echo; }
+            [ -f "build/notes/v$V.en.md" ] && { cat "build/notes/v$V.en.md"; echo; }
+            echo "## 下载 / Downloads"
+            echo
+            echo "| | 推荐 / Recommended | 免安装 / Portable |"
+            echo "|---|---|---|"
+            echo "| Windows x64 | \`Wusim-$V-windows-x86_64-setup.exe\` | \`Wusim-$V-windows-x86_64-portable.zip\` |"
+            echo "| Linux x86_64 | \`Wusim-$V-linux-amd64.deb\` | \`Wusim-$V-linux-x86_64.AppImage\` |"
+            echo
+            echo "Windows 第一次运行如果提示「Windows 已保护你的电脑」：点「更多信息 → 仍要运行」（程序还没有代码签名）。"
+            echo "If Windows SmartScreen warns on first run, click \"More info → Run anyway\" (the app is not code-signed yet)."
+            echo
+            echo "其余 \`wusim-*\` 文件是软件内自动更新用的组件包，不用手动下载。"
+          } > notes.md
+          gh release create "$TAG" --draft --title "Wusim $V" --notes-file notes.md release/*

@@ -4,3 +4,17 @@ target/
 *.log
 .DS_Store
 Thumbs.db
+
+# 前端和外壳
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+
+# 打包输出
+build/out/
+
+# 内核运行时生成的数据
+core/**/data/
+
+# 更新签名私钥绝不能进仓库
+*.key

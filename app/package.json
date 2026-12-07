@@ -1,0 +1,28 @@
+{
+  "name": "wusim-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wusim 车辆设备模拟器：界面和桌面外壳",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/check-locales.mjs && vue-tsc --noEmit -p tsconfig.json && vite build",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "vue": "^3.5.47",
+    "vue-i18n": "^11.4.25"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/tsconfig": "^0.9.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1",
+    "vue-tsc": "^3.3.14"
+  }
+}

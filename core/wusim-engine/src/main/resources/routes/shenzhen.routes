@@ -1,0 +1,140 @@
+# 内置路线：深圳的 34 条行车路线（港口、物流园、口岸、机场、火车站、产业园、各区中心之间），共 579 公里。
+# 由 tools/generate-routes.mjs 按 tools/shenzhen.trips 生成，不要手改，改行程后重新生成。
+# 道路几何来自 OpenStreetMap（© OpenStreetMap contributors，ODbL 许可），由 OSRM 计算驾车路线。
+# 坐标 WGS-84（终端 GNSS 模块输出的坐标系）。limits 是每段的限速：从第几个点开始、限速多少 km/h，按道路等级估算。
+
+route 盐田港—平湖物流园
+limits 0:30 5:50 9:30 27:60 44:100 122:50 150:100 155:50 165:100 186:60 192:50 210:30
+polyline uqbaj@elo}xEcIKixB|tBsBrD_Jli@aDhIix@tv@aVfZgWdf@_Npb@wYbo@uWrVoP|Fgr@jLuJpDcKjIuJpSqBvOIxP~Dpa@zDxPvGfMhJpJtr@d[|v@rIxPzElRfOdTzUzhE|yF`fAn~Ajx@ncBfCdJ^hJg@bF{EvKkTbScKjFoMjCu|AnI}b@nJel@lU}m@|_@{O~Nee@dm@wG|_@}Ufq@ui@|zByb@vxAoUji@ya@lr@{l@zv@gl@rm@cX~SkbBhfAmyArs@{w@le@}kAjy@sfAbbAya@hc@{dAd|Au}@|aBu^j`AkyDnrPy[fdAef@zhA}r@xfA}j@~p@mz@|{@k{AfnAumCpwAwc@jYss@hl@_ZxZs`@bg@iv@juA_MdYeXxx@mWxdAaJnm@oIt`AwBzp@v@xpAtI~qAjXdnCl@|gAuAdXkK~z@ew@~mDyUt`CyA`[?v`@jSfnEWh`@qBxZ_I`o@yOhu@m`@`dAk_@xo@ib@bg@sTjSkh@x_@{_@~TcoBvu@}tAxn@gx@ll@q`@ba@gP~S}Vnd@s\p`A{Mlj@}qA`vGcPli@gLlX__@fo@ge@bg@er@be@oSdKyf@`P{`AtVuuAfRaj@dLgh@nO}_A~b@q|@~\am@bIeGjDcJlP{@pGl@`J~FfMtEzDlFxAdi@jBbOjGzOvW|AdZyHxv@qEfTcKnZwRzXsqAn|AwG~Mc@rFn@hNzFbKnEzClKxBr`@~AnK|BzLbG~YpT`y@reAjd@bf@~x@jt@fn@|d@vgB|gArUrThe@b]jf@xd@fIlUXlQ{ChNsHzIwQ`JeeAzVy{B|a@}nFvb@coL~w@_`AbM_o@xO}j@xU{UvM{ZxUqyIbzHiy@vn@m\pRekAhh@u`Bvb@{f@zHmi@`FcpBKadCoSozAkXim@uMkuG_~Bcx@g[a]gSeOdMk\j`@w`@rp@ySlg@{j@hmBxrBvw@cn@||@cLp^oHnMP~LjKlStA~IaFnYKfMpTdx@l[rw@fEfZoAtn@fBjYfl@xhArS`XlQzf@lKvpA[hUdNHNvQxFt_@pIdaC~@b{@
+
+route 蛇口港—宝安机场
+limits 0:50 2:60 30:50 34:100 60:50 100:30
+polyline m_a{i@qrzexEbbAouCmhEsfB_rDe{Asi@mMa`@eCkzB@s`AtAorCbTutCfYil@tJ}g@rOs|@v\ujDl~AqqShrKujG``D_Z`M_Y`HwUfD}YrAw]S}j@wIi^{L{d@cYua@wb@afByzBamAmqAeWmg@qf@ufBi}@u_Bib@t[un@de@qaBn`Asp@h]yxD`fB_xHlmBanCxs@iaBjh@gnAve@ytBfaAqyBhpAayAddAgpApdAam@|i@sqKjpK{vFryFw}C`nDkwIl|K}mEdqFcvSn|WohCfnDwcA||As`F`fIgcBljCkw@|jA{y@~fAujAhnAkiAv`Au~AxeAqu@r`@ok@xV_gAfZil@nLoz@nG{l@Ain@wGkk@iPmh@wVwTkOg[sYwZ_`@mm@ylAkw@{nBkrBinEa\_nAeJgi@}J{YqJsLqR{KsQaDmSLiPjDmNhH}SzYmIpW}Fp[uEju@hA|s@zG~i@|u@d`CrCbR]pZyDxNgHtLu\bUabFpzBouCbmAuj@rO_`Brr@wTbFcqGprC}MrCsLOkF_AyJ{FaHmKaa@wfAaPuRkPiDeOjA_n@vXyOkb@eFcB
+
+route 科技园—福田会展中心
+limits 0:60 49:100 72:60 74:30
+polyline kez~i@cr}ixEn@|z@sy@Zy]uBi@_o@xLgeA{GwzMjEyv@xK{s@hR{c@rOur@rR}j@dTibAjG{z@dn@o}BtPka@n{BkoItkBohFxVs`AzDk^nBkh@fJo|OpAio@fL{}@bMy]~\cpB|SyZpCeH`Mym@fGyHpN{GzsFkf@vUmDhrEe_@fn@{ClNx@vEdBpEzCpHhL~A~GHnPoF|PiJpIiMdD_Pw@wKuFul@s|@yZ_l@{d@y[iGoB_j@qfA}^cbAg]cvAcLyv@gEsd@oFogAEweBl[asFnBgdA_CslAgGix@oyBiaPgJ{|@qAwsAnBaw@zDwj@txAovJ~OgnBlCqw@@wu@mDwsAadAkzRcC{cBdDqjBYyhFmDsi@q@ofA{DuSaHkGoLyCsiA[
+
+route 罗湖火车站—深圳北站
+limits 0:60 5:50 11:100 23:60 47:100 101:50 110:60
+polyline kag~i@eg`txEu{CcAmL{Jge@kk@ur@us@in@}{@_TyWuu@{kAmH_FcHq@qGbAg_Abf@aL~IaEvHwBnNNbLhtAhbFpWzkAnMnlA`Y~zD~c@lpCp@nZgA~NqTbm@aa@jb@uFlJuHfR_FtUuBvWNde@fCxs@aB|KqEbLoAhNlA`uAqCfMuBxC_FpAg_GtDcl@gAinCpCuzWfLbG~lOgdJ~wDcdFd_Bcv@bd@chAzh@gJjLy]fW_g@jk@wVpa@yYfu@kMtf@eVj_BmE|l@o@vo@fC|p@lFbh@nHpc@jMhg@hTpl@bU~d@fhAbkB~Nj^rLbc@rIdl@tW|pCStWwDxUaO|S_NlHuObEo|Ct@k`@dBsl@fHgX|Fyo@dVo\vRu\fWk_@`b@aVj^_Zfo@qOvg@}Knl@_Ej]g^xqFeJtcAeFnU{Ovc@yQnXiZ|Toa@pS{aFhsBij@bKgjAlI{j@xGwb@lK{QrHee@lX_WdT{UtX}l@fz@ig@~[yx@r]_V`Qe[xb@yuAxeDk\dk@}^r\_tApt@qf@tg@gRba@yIz^}Iz}AaKrr@mRpc@a`@he@eeLfwKixCzzCawA|aAg_@fPmXbQ
+
+route 宝安中心—前海—南头
+limits 0:60
+polyline ofq_j@mbzexEjp@wp@mfB_yBxdCslC|{Be`Cxj@_i@b|FogGfv@_q@xf@mYfj@mRnn@aMf^gChfMiGgMwsYyQwwF[}l@T_iArG}mFozAbAamBnQqeBzKmNkNSaFgkAnFIqR
+
+route 横岗—龙岗中心城
+limits 0:60 6:50 10:100 45:60
+polyline exaej@croyxEoHynAcJIw_BiTirAvY{HlOaBlX]dB{tDanAmkBsd@ilAd`AkuCivBq^kZ{bAyeAmmBczBeo@ug@kZaPsc@oRgnFcmByuAob@_h@yKekE}r@a}@aVw\}Mol@g[_iHs{DevAaq@mz@_\}y@yTooAuUazEke@g_K_{@c`@}Ike@yRysJkbGs`Bu|@u_FadCstBkgAujAcv@k]uXacBqcBs}PawRaPqTsU{a@yMiZiNeb@g[tBk}DvAtApH~|BsAGn\
+
+route 大铲湾港—平湖物流园
+limits 0:30 3:60 18:100 81:60 97:100 219:30 231:50 246:60 272:50 285:30
+polyline }et_j@qgndxE_ZmeBsHoAexAn_BsHgd@oWeg@kRgUavCsnComGwxF}|DeuDy`Ek}Emj@_d@gaGejHsUea@sl@ku@_DcJbB_T|LoRxLcYbeA{jApW{Szp@gq@n`CazCd_CsdChaAa~@tuFi~Eh`Ay_AtbCgkDrzCipEpp@_z@zt@iu@~bBuuAxpAim@vw@ag@rl@yc@rc@kW`SwFtMuAbz@wBj\uHbMmJfIuKlG_Xp@qLu@_TaCaLsIeRwRgPc|@mYkN_Lgp@kqAgi@uqAmhA}nB{\yz@uIw^qMwy@kD__@uAyY[o~@pQ}vIxJ}pGMaqA{Fu}GqDwsBc@}fB~SmdIsEgrAek@shF{RujC}YyrRuMylB}\_tCiJ_zA}@euAtAo{@jDip@bLwiA~b@kqCbDmo@Eyb@yCqn@ua@keDcDu{A`@yU}J{n@eToaA}S{|BPuPdDwMfH{GdLyBjKdAdI~DrCzC`DpO[rHsGtMwSnIu_EqNm~AuCmYqBy^aIsY{NkLaL_tBc_Dw\y]mNqJcc@wOo_@gFgN[a\~A}_AxQii[peFgeAxGsN_@qWcDuS_NqFuKcHk^wYshEuG_q@oj@gaDuuA}|EslAwwDoYwlAkJqi@gMomAwBog@a@q{AhFogAlj@olHxBqqAgDumAiIqt@cGw\o_EcbQsa@s`BuSymAeR_mBkIeqBQulAlEadB|LoqBx]ypCxl@yxDli@w{CfQuy@xEmw@jCccAf@{i@mUmqLoAwTyJeu@kR{u@_Wek@cY_c@sj@yl@qi@}_@eUcKa~Aof@abCeg@_uDegAif@}Tw~@ms@_YuZsUu[mXoe@mrBadFqaA}tBkd@yz@iRwVsi@sj@qg@w^yw@}_@_oB{n@_xAam@}qAyd@wy@}h@ee@sb@_U{\am@ajAqz@osA}f@_e@}IkFqx@eb@}y@gY}d@{Ls_AkQwcBg`@a~@cUyp@_TwSiKye@}\q[__@uVm`@_JySeKy]mGq\}b@snDkSarBiGmf@gFgVwRgh@{kAkzBaVe~@ee@emCyzA{fFipA{_Ee_@{n@udIkvLs\go@ie@wsAeGuW_L_x@cDm\oD{eApAk~@rFoy@fEa]dP}x@dKyOxg@}kAjRaOfq@gLdNeG`IcKvDwNg@qPcFyQ_`AmxA_Xmg@mPiTar@yz@g[}e@eI}QeC}StDyQnJoHrGu@zOxBhEdDrFbNRxRmB~GyCjGqFvEij@`Yyg@lOqWbMmx@th@kZ|XivFt_G{u@c~@{g@ac@_T{Leu@o\qx@kVoZyEctBgMuyIk`@sLt@wW`Gia@bXafBxnCgUdXoNvLc[lRubA`f@ku@rRur@zIw^pAsbBBe~ChCyB}bAh^gaBpaAozClp@_mAlk@s{@pOqg@fi@gvBtq@uYro@}OnRcP`k@yv@tO}OhImWdNHNvQxFt_@pIdaC~@b{@
+
+route 东门—布吉
+limits 0:30 2:60 8:100 51:60
+polyline kf`_j@qwitxEs{@xKhXl|Ca{@fJmgDhf@}RdAkZaBgOcE{z@ee@oyGaiDmf@}`@kc@su@sFaD_Lq@_MhBqQfN{JlMc_@br@sNxOmK|Fo]hG}gAjCeXpCgbCdp@udD`\{~DhYmx@lAchGwG_l@|FoTvFgsHl}Cme@`L}dBrWem@xOa_@dTuh@~^mZ~HoJ`Fsa@f_@m}@|`@wt@dd@w|AzeAku@d_@s_@zLiXlFsd@zDio@D}e@_E}[cHq_@eLq|Fi_C}iBs}@aoD{rC{uAsbAwmAwaAo_@a^bb@yf@cFaiB_NV
+
+route 深圳北站—坂田华为
+limits 0:30 6:50 9:60 17:50 23:100 35:50 45:60 49:30
+polyline yc~bj@mfvnxE_x@fh@{KlBaQW}N{H_a@mv@{PoRo^iq@ehCoaDqKsQ{vAe~Ca`Fc{LuH}XoFs[eVafBus@mhDuD`AvJhe@lZpjBAbToHxZwOlSaUpK}vBj[isAtNim@|CcmBtA{uBaGujBmPmm@uImvBqb@qk@wO_uAqf@}w@{]clAim@_wCg`Bka@aWsc@uSymCecAgS{NkHuK}DqJkGkYeEej@[ui@zBu}A~OmhFeISkbDpP_`F~RmAoWmD}DsJ_AcKvBqk@bCsInJw\hB{ZxE
+
+route 宝安机场—福田会展中心
+limits 0:30 16:50 22:100 52:50 61:100 133:50 146:30 159:100 171:60 173:30
+polyline q_}cj@gltaxEdFbBxOjb@}uDrcBgKtJ{BhFkCzM@rMlQnk@~a@vhAnhA_g@nHmA~Fp@|E~CfEdHtZty@nWjZ`t@`oBlF`DhJcBdHcIfwCetAvaAcl@reOk|Gtc@_XdI_HjUsZlUmm@jG}_@pDom@jBms@uAaYeEe]eJgSqHqJwOcLis@oYgUiN{Zg_@_Vwh@oj@ixAecIulT}r@k`Cqg@clCoRae@uIk\_g@q|CoE{bAg|@igFgP_w@{Tkr@mQc`@udAg}Aks@ieAiIqSyU}`Ac@g}CtBgo@nL_|@|q@}lC|\qaBhkAw`Fn|AizF`f@oxAv]q~@dy@kcBrb@ou@|qAymBzf@sk@~v@cz@hfAgaAfaAgt@fzAe`AnxIefFlhAyx@jrA}kAflAkrAj}@ijAj`BwdCphD_uF`iB}eCfcBuxBp|@idAtfAaiAzw@qq@hmA{mArv_@qp]dlDwiFvHqFtQ{FvJIxh@fE~M}AfHwEbJiLbxAiwCbY_p@lViq@v^urAj[qhBvLeuAfFcbBOezApDibK|FccD|GcfChH}eBbLubCvOgbCx_@{iExd@slExzCayTfOc~@fRc~@zVoaAji@ybBtn@c`Bzf@ccAb`Ac_BpnEg}FjqAynBhvBu`EdhA_hCvs@kuBxp@ueCrVqfAr[q|ApXi~Apw@}uGxy@_jD~e@cjApq@oxAjPsYjz@wnA`q@an@jn@wa@r[_X~{@{~@lOeMbfAuj@|v@kWx[wCf^|Bpl@zQxLh@|m@cOzNuJzi@eOfcDgi@xLv@vFbDbDdFdAbPsFdMeGbDuLNiFaCeFyJyNeiAuTuz@ieAkzHqBcXuAex@h@ww@dGseAtxAovJ~OgnBlCqw@@wu@mDwsAadAkzRcC{cBdDqjBYyhFmDsi@q@ofA{DuSaHkGoLyCsiA[
+
+route 福永—沙井—松岗
+limits 0:100 27:60 42:30 69:60 71:100 89:60
+polyline oezfj@cjgbxEwjAM}r@fKy[LoeJTwg@gAcn@oGul@wMi`@oMagEweBiqEogB}z@uSwz@yK_p@cBmq@`AyvHdl@__BvC{dAw@aiA}Esh@gFu_Fgo@waHuy@coBkc@yk@kRi{G_{CeuC_jAcz@_ZwrGmmB{i@yXcy@gXiDsHSyDnEyMfK}C~IjBnF~I|@~LyPbr@mJ|VqKhPeb@|`@ghBrmBaTt]qIbAsv@z]yU|Pw_Avc@wsBpvA`Kkr@nFiR~p@_~@zlFo`Ir|@fWlHlE`IbIpBvFbBvVhC~FvS~M`VrCpP{[vRgv@J{I}BsMwG}HaLqAsLbDcLjKsIzDsSb@qwC__Aqv@gIyiAc]siDcw@gvFm{@g~GmxAa~By]_lC{Xs|AqJibCsHmyEiB__AaC{y@{I_`I_gAek@yF}x@qDseAb@an@fDyp@nJ{u@`Pwp@pLul@rVu\rPqo@pd@kWvTuHpDcFVmDoB}FyQ
+
+route 皇岗口岸—梅林
+limits 0:50 6:100 23:50 35:100 39:60 45:50
+polyline {eu}i@{_hqxEuzD}dAqu@~sDiFlJoFrDiGjAqRc@sh@cJi`@mDo|AeCeiKzE{zE^y`@iFop@cZkTkGyUmDeXmA_s@zAm`@rDmRdFwm@`\}SvFyTtBklg@vWuUvBmpDtBuKnBgJjGoHdM_ClKNxRnDxMvPlU`n@bj@lFvK~DtQ~I|hB|Lp|@fR|m@|sBvmFdSjy@xKluArLrt@lFnw@Jv{@gK|bFmExDyGfAssFsCqLciA
+
+route 盐田港—龙岗中心城
+limits 0:30 5:50 9:30 16:60 69:100 101:60
+polyline uqbaj@elo}xEcIKixB|tBsBrD_Jli@aDhIix@tv@aVfZgWdf@_Npb@wQ`c@sKdP_[bMw~@nOiVl@qSiCc|@yc@ydCslBoRiZy[mt@qQkGsWv@ow@xnAcPpd@meBnpJo|BxzNqY`eAgS|e@wUtb@sYp`@_~Ab~AsmAthA{GzImkBhhByvBtjBeSbOeQpIwtCdfAoq@n]_n@jd@e{Ax}Aw|P`|Sw`AfsAkoBb~B}iDfiE}n@pz@yUh`@}v@jfByPz\kTr\eb@nf@uf@t_@yj@v[yRrH_tHx{BswAfVicBpNkjDf_@iiA~XgnCr~@k}@pSsrAjPw_DdWetBhLw{DvKo|@q@e_@wBunB{S{TcEez@i]qbAgkAmj@qi@mYsSok@}YwaGwvByuAob@_h@yKekE}r@a}@aVw\}Mol@g[_iHs{DevAaq@mz@_\}y@yTooAuUazEke@g_K_{@c`@}Ike@yRysJkbGs`Bu|@u_FadCstBkgAujAcv@k]uXacBqcBs}PawRaPqTsU{a@yMiZiNeb@g[tBk}DvAtApH~|BsAGn\
+
+route 深圳湾口岸—西丽
+limits 0:30 22:60 57:50 60:60
+polyline gar|i@ukuixEgSR_JxEuG|@gGw@kSeI_GcFgJmBsy@Va\wCiGiGaD_Lg@cn@|DmJxGuE~Ns@|LlFzEvOkBzNqDfEkKjEkKx@e_BsIiyHebAslByQmdXceB{kIkUaYkCmb@oJo\gMiwIykEkWsI_b@{HoVaAegCP{f@eB{~Bga@}g@gEyl@`Bab@xGi\~K_tAll@mo@`Pkc@rFinCfUsg@dCevC~Dqo@BixDaFudAVumCjHye@tEec@`Js]fLqsDnzAc`Alc@a]~M_SdFqTjCgnFlTm{EpDmkDaAcdAuByJ_DaGwF}AuGkAwm@y@uvCaEc]o@obCmJwbA
+
+route 民治—观澜
+limits 0:60 8:50 14:100 25:80 33:50 39:60 90:30
+polyline eprcj@ojqoxElh@rpAzDBmf@_lAcNge@u]ubCus@mhDuD`AvJhe@lZpjBAbToHxZwOlSaUpK}vBj[isAtNim@|CcmBtA{uBaGujBmPcjB{Zwy@kQqk@wO_uAqf@}w@{]u_CwnAagCqsAkdAma@m~@iY}u@eQ}{AaUowAgLeaBaBurMbQwyDbBweAeHy|@sKwOuEyIaKYk_@zQybBqlBsBmi@qGgf@mKmj@{Qoe@{Ta`@cVojAm}@mTd\{]~v@ae@nnBwT`o@udAbcBoF`NyHf_@sFdJqSpPwyA~|@gwCjfCmXxN{[fJ}vBn\cf@hDw{DcKi`A}AyPf@msCeHyxAkGyyFcGwwDqJe{HhJqDfAqmCzCawCdHoMr@qa@|Ikt@l^gkD~zA_w@vRuo@~Aak@iDgpFktBcw@gEse@\gOuDeFcImG_^ifBkyGc`@s}@oFiIodB}fBtJyd@ld@_s@dAqGft@r|A
+
+route 龙岗中心城—坪山
+limits 0:100 15:60 56:50
+polyline w_wij@a{a|xEFo\hq@W`j@cCkJe]}H_b@ug@yaDkUsz@qZg|@afG}aO}{@sgBshBadDscCewEs[iu@efA{tCgt@geByZyjAq@uXhJi]nI{JxsDk~CtZm`@fX_f@rFoPnjBseItOqi@|`IiyUdi@ikA``@om@|]cc@vm@an@t^eZr{@ml@roAol@~bBwr@nr@i]p]y[`l@_z@vMuXxWcv@ts@}iC`\ibArbDq`F|mCcjEf_FakItTyj@vKya@hJqt@dGwiAjGkl@hP{v@~Poc@z_Dw_GhtBgpDpfC_bEpHyOjFkT~EsWlVk~CxA_GxpA{nBuqA}`A
+
+route 蛇口港—福田保税区
+limits 0:50 2:60 12:30 23:60 37:100 87:60 111:50
+polyline m_a{i@qrzexEbbAouCmhEsfB_rDe{Asi@mMa`@eCkzB@s`AtAorCbTutCfYkb@lG{q@zRs|@v\wb@tL{fBrp@q~@bc@eQbDoKw@mRkKso@c`Am\s[oUcQmtCk_Bko@oTkgHa`E_b@gWwf@s^}g@oe@itO_|Oso@qm@mb@i\{q@c^yz@iXyi@wKueAwL{FoCiF_G{C}MwD_xAsDowD{G{nA{Igu@mJeg@caA_bEgFgf@[kXvA}a@dEc`@zoAmdIldAqqHvFcg@|EsfAjAw`EjTkoEnC}{CuM_uB`BqkFhA_n@nQw`EvfAgkRxGq~Bz@}kAsHwt_@zFq{@Jcg@wY}mEwO{~AuUs}AkSqcAop@ulC_^wjAwc@ahAmW}i@sq@cmAev@ymA_j@qfA}^cbAoJ_]{WepA_Fw^}IkiAyAwb@_@glA~A}s@rUgtDrEulAF{u@gFklAlA}]gnAwrJjDqGlCuAbpAkXjq@oU~b@}Spl@{`@t`@c]~Yo[|QoWh^gn@xjHy|OjyH_mQ|Uqr@xf@gxBbwA|\`EDjZo`BlNinAvHudAdG_~BPip@cBmsAlbBgG`Bf{Ay[BA`FzHF
+
+route 笋岗物流园—福田会展中心
+limits 0:50 6:60 18:100 37:30
+polyline udk`j@yylsxEcd@NoBfB\hlAktAd@FpEneGsBlD|gHfnKmDbn[mRd_@|@dyDi@pLgB~tAkAnFbDnAxCfAvMfAxnEpDbYd@~aBpI~kD`c@vvDpAxWjEr{HbAba@fDr_@jHv]`W~o@`O~Ud[t[n^xTvsD~`BpMhKbL~NhIpTvExXp@dOtFhpP}Bhw@m@|dBpFhbPeB~b@j@teB}BdHyErBm~@dA
+
+route 西丽—石岩—光明
+limits 0:60 34:50 50:60 55:50 72:60 108:50 111:60
+polyline q~kaj@cxjjxEuaA{oFgGR~z@xuElElZ`D~c@rBvvCiIzc@n@jzBpGra@Rje@aHpKeN~DyjGqWiaAaB_s@xGwZlIq[jNkd@n\yPjRkPrVyfA~kCo`@by@{nDnvFwgDxjEezDbiE_{@vz@qm@b^wr@lVag@~Ka|@dHom@?qc@wDsk@kLuq@oSeiCkx@qd@{JsXmD}e@oCsdKuSymBcB_}BjD{fIhk@w_B`d@i^xQsMdLwe@hm@yfAb{@ctAnkA_bDpvCqoF~vEce@f\gv@zn@m~EliEof@df@wM|RwkCt~Bg}@nn@ui@xUmSlGob@fImn@rEsi@a@q[qBkl@{Jev@aVknLyzFmVwIqh@iMim@}Hue@yAgzH`DkcBgD}`@qOeuAceAoxD{uDeQiNmXuNe{DsmAcPqIcWqTww@meAkM_M_SwMaRkHwgBeg@gCwByF_NQqLzc@_sAjKqs@?g^gGmj@qHY~Jpz@oB`^mH`b@}~Ax}E}yCdsI}KwDeqDes@i|EcbBgjAyXoj@kIsl@}Cs^KaqDlI}mG~Aux@fCw}OreBu}@x@weAcHuh@uDk}A{Qmd@Dwl@zCklHhl@ubCrSwj@nH}KUsIcDiGoLi_AyrRcPypC_R}aBaWqkAiPeg@oOu^cQk[sToZiy@m|@kb@m^ea@gXuqA_w@mh@}SaWcFu`@qDyuJiQsFp[_Fnv@mPpfA{_@`tBgRrr@aM~Zaj@~gA{Pf{@kIjReSl[c`AlpA}yBosBq@tB
+
+route 布吉—大运中心
+limits 0:60 8:100 25:50 39:100 46:50 55:100 85:60 92:30
+polyline clubj@yajtxE{g@`AmFtBIfp@tElLi@rBiP`Ky_AysB{HeKe~Am|DalAyuBchDgqF}d@oh@ytAejA}zJ{_Img@yp@aK_TeWst@{H{]uGsi@wByh@}AogDgCmcAsaAuqKsKgt@gOmk@yFmZwGyRkg@_}@kBaHDmSfCmIfDaF`Q}EzHHtGtClF`FzEdQuAzR{V|b@}u@j\wx@`W{dBj\iaBzSci@|EgkAhAitOxgAm[}D}GeEe^}]ym@oUkcBgf@qn@yFqTiG_NiKol@aaA{a@_sA_Muf@uXeyAqRsaBac@oeHcJy`AgHci@wUynAkr@ajCyd@_nAsdNk~YeoM{d]{e@shAgi@s{@it@uu@cn@{c@wi@_YoR}Gg~@oQ_UoAai@p@}_C~Tkc@l@uh@oAyyHka@ap@sG_e@uMaTkC{b@cByaAtIgnA_H_p@{Kqm@}Rej@qZupDgfDypH}kHyqBnoCwr@qs@nKyQfFyYS_T_HeYuFkJ_N{L_Q{GyM{A
+
+route 沙头角—东门
+limits 0:50 8:100 58:50 69:100 79:60
+polyline wyo_j@ijd{xExeBxl@fH|@eVxaB{qBm]{_A@sk@xHsMtEw|@lv@fAf^i@zXae@xoGwJlgBoIvlHeC|g@gZz}NiTx|EaKjfBkD|~Az@fq@nJlhA~ZftC||@h|Flj@r{BxHhk@xAfb@Ujm@wWlbGkD``BuDx[_IzZsVzg@ilA`kBagAtwAkp@paAmsBvbDm]lfA{Inb@gGth@uBtaAdGpdPz@fi@zBz]pKhv@xWxfAd^pgA|KpY|g@beApUv`@xbErtFx[vk@`Qvf@xHl_@zSv}Ap\bcDlBdq@eOnwE[db@sM~rCe@nJkFzQcM|J}P?eI}EoE_Jo@_LxBkKlGmHhJqCbnCf^j\hKv\jObwFp`DpO|Qzq@~\fx@~e@|ZlZpUlZj\vk@b`@bx@|Ipj@`t@naB`OdRhq@h~A`r@bnBl@`JvEjFtF|@rfBh~Cu^`}A_F~a@_I`]wLf]q`@tt@ec@di@}\v[wQ`K}{@mdCqX~G
+
+route 妈湾港—深圳北站
+limits 0:30 3:60 28:100 70:60 86:100 124:50 151:60
+polyline {`r|i@ygaexEpPaE}x@igEvyD{_AjtBndKvXiDl]cApaByR||BwZ`y@oPklGye[ePcm@uWot@q[ul@yN}R{j@uk@ih@a`@knMyjH_b@gWwf@s^}g@oe@itO_|Oso@qm@mb@i\{q@c^w[eLyv@gS_pA_O}bAg@qaZtPwqHpB}pAdBi|@}Cwk@gLmt@kWk`@_V}l@qi@y`@ak@}Ska@}dAsiC_k@odBo^g_AesAkaC{\yz@uIw^qMwy@kD__@{Bey@fEodDrKqqExJ}pGiGwoJaFcjDz@_wAnR_~GsEgrAek@shF{RujC}YyrRuMylB}\_tCiJ_zA}@euAtAo{@jDip@bLwiA~b@kqCbDmo@Eyb@yCqn@ua@keDcDu{A`@yU}J{n@eToaA}S{|BPuPdDwMfH{GdLyBjKdAdI~DrCzC`DpO[rHsGtMwSnIu_EqNm~AuCmYqBy^aIsY{NkLaL_tBc_Dw\y]mNqJcc@wOo_@gFgN[a\~A}_AxQii[peFgeAxGsN_@qWcDuS_NqFuKcHk^wYshEuG_q@oj@gaDuuA}|EslAwwDoYwlAkJqi@gG}h@wHalAa@q{AhFogAlj@olH|Bs|@iB}lAkE_n@cM_y@o{BorJ}Gwf@yDw|@bDeW~Uqf@nCkJz@}UiAoJiJgQeSkOwSqHwqCu[iMuBsU{IeVoOeQoRa_AqlAoY{XqX}NkVwIiY_Esp@c@u[~CyVxGqpAbj@_{Az{@aPvCkJoD}wBsgEaz@woAuVsZinAnz@g_@fPmXbQ
+
+route 观澜—平湖物流园
+limits 0:30 4:60 69:50 82:30
+polyline sfrij@{udpxEgt@s|AeApGmd@~r@uJxd@qvEcnFmHiOaPweBw@_b@bIkj@ng@wzBdLaUzVsSfJeDhfCuc@lYyHr`@qNvPyI`^yWdTeTb^mk@nSai@bHy\t`@qqCtM_g@rNeZl`EocGlSaW`uCmxCdaEyeGhRgUbmBsmBhWc[zPy\l_CwxGlVew@pIa`@dDw_@Fyd@qEcq@{\mfDuAyn@|Aub@~L}l@p|@w|Bh^slAvU}aAlXayAv`CquNnFyd@nBsa@qAswCh@cXnFof@n]ajBjB_E`FeG`GcDhNe@zsAd`@f^vH`e@bGle@hAdhAcFj|C}TjeAsEd`Hei@r|Fy^`~@wC|_KmGsCcmAh^gaBpaAozClp@_mAlk@s{@pOqg@fi@gvBtq@uYro@}OnRcP`k@yv@tO}OhImWdNHNvQxFt_@pIdaC~@b{@
+
+route 公明—松岗
+limits 0:60
+polyline {gcmj@uuqfxE}OTiRwF{h@sj@opAogAqc@eXiCnD|`@bXfaBluAnTrVxWpc@pX}QxfAcl@jl@Dp`A_`@jq@iUblCeq@ng@|pC~Jvv@nwAhlPjCtf@Fhb@ku@lvMc@~m@jBbaEhGzmFvK`iGgJx`E_TrgR|OndE`ZtwDoCxKgFxEgq@fRy|@l^u\rP_nAh~@sFjAaEe@yDgGsC}K
+
+route 盐田港—罗湖火车站
+limits 0:30 5:50 9:30 27:60 46:100 110:50 121:100 131:60
+polyline uqbaj@elo}xEcIKixB|tBsBrD_Jli@aDhIix@tv@aVfZgWdf@_Npb@wYbo@uWrVoP|Fgr@jLuJpDcKjIuJpSqBvOIxP~Dpa@zDxPvGfMhJpJtr@d[|v@rIxPzElRfOdTzUzhE|yF`fAn~AlT~Hdc@hp@l}@z_BrAdPsGzMmAtNjBnNvChFzI`F~JjBzJc@xPuEvLLlYnJhx@xf@fiCrvBzQxLxmAfk@|g@d^|iFf`Gd~AzoAxMrNtR`_@jgApyC`KtShL~N`hDfgDbRpYp}C|lGpIrY`DjWfAf^i@zXae@xoGwJlgBoIvlHeC|g@gZz}NiTx|EaKjfBkD|~Az@fq@nJlhA~ZftC||@h|Flj@r{BxHhk@xAfb@Ujm@wWlbGkD``BuDx[_IzZsVzg@ilA`kBagAtwAkp@paAmsBvbDm]lfA{Inb@gGth@uBtaAdGpdPz@fi@zBz]pKhv@xWxfAd^pgA|KpY|g@beApUv`@xbErtFx[vk@`Qvf@xHl_@zSv}Ap\bcDlBdq@eOnwE[db@sM~rCe@nJkFzQcM|J}P?eI}EoE_Jo@_LxBkKlGmHhJqCbnCf^j\hKv\jObwFp`DpO|Qzq@~\fx@~e@|ZlZpUlZj\vk@b`@bx@|Ipj@`t@naB`OdRhq@h~A`r@bnBl@`JvEjFtF|@rlBrgDzbCtbE~rAbbCvYfb@na@xg@ji@xh@fr@fgA~JdHtL|BhS`@zqAwJpJjCdIxMpKi@jFuBrCmFHuRjd@hPcW{P{ZeH
+
+route 宝安机场—光明中心
+limits 0:30 16:50 22:100 52:50 78:80 98:50 122:100 134:80 137:100 158:50 178:60 203:50
+polyline q_}cj@gltaxEdFbBxOjb@}uDrcBgKtJ{BhFkCzM@rMlQnk@~a@vhAnhA_g@nHmA~Fp@|E~CfEdHtZty@nWjZ`t@`oBlF`DhJcBdHcIfwCetAvaAcl@reOk|Gtc@_XdI_HjUsZlUmm@jG}_@pDom@jBms@uAaYeEe]eJgSqHqJwOcLis@oYgUiN{Zg_@_Vwh@oj@ixAecIulT}r@k`Cqg@clCoRae@uIk\_g@q|CoE{bAg|@igFgP_w@{Tkr@mQc`@udAg}AiTce@iIo[wK{nBiDiUaHwSeRgVuTeN}d@iRqR_GiPmB_P?aPbBou@~Ri^vEcg@kAoX}G_MuFgWqQ{lA{bA{JsPgRku@kPcWwV_Poj@_Viz@oh@my@sWkf@wVeqBus@ww@{Uij@qMaiBkWkhAkFgnIskA_lAqXshAib@ks@s_@i`@oWi}@ev@y[o]{f@ep@sm@cfAs\_x@__@aoA}UsrAgiDy~`@uDop@^waChJk`Bc@o[oSuiDKgP~@mMrC_LpG_K~GaF|IqBnL?dIpBtIrFfF`Kx@jJa@`LcEdNgGjJsW~UedB|hA{UdM{_Al_@kiCtc@ceBre@ehDzc@cyAjWsxChn@{kClq@a{Bte@kaBjYkmN~vBev@fIus@hBsu@Dk}@iGiv@gMigCih@_nAmNmm@iAod@Cgj@rBas@vHwm@pKwn_@daJ_}@|QcgAlPiaA|JmpCnJiiA{@gsAiGs`AqIow@}K_~GyuA}|@aMkgAaJssAiGoxAeAu}BxE}p@vDyzAzTg{@~Iq~@jO}^dCy]wBey@eRe\]uTtFeSrN}I~NeFtQ{AvZnErYfH`PvIrK`UtMrQjCpQVdWeEj^kPh]y[jd@ct@f[kv@lP_q@~Hej@pEyv@zBevFeFqkAwe@}wFqe@g}GuCq{DbKelBu@e`B}w@s_ToMe`CkMi}@oHc]yUgv@iYcs@ia@su@ce@io@yTqVui@ag@ao@ad@gpKepGzbFa_EuvAcgBhc@e_@p[af@jLyVnTwn@yEgEq@tB
+
+route 福田保税区—皇岗口岸—罗湖
+limits 0:60 18:30 24:60 27:50 44:100 71:60
+polyline ix}|i@}h{oxE{HG@aFqeAHgAaiAyGqrA_JkjAuQsxAgc@gyByU_}@g_A_zBgIiEoh@sdA{d@ov@y~Ae`CoAcFwsA_hBc_@fk@yX~ZebB_wAs{@un@giAaq@q]wPuhB_u@tBuH|YhJtgApe@lpB~jAfMo@`NwSj@mIaA_DwBwDcPiKx_AeyEob@eg@yq@eb@eF}A{eJgcCeXmBgpCtAcE_D}CmPYsh@{Ewh@cBi}CqF_`@_KgVyJyM_TmPuiD_|Ayh@i]q[i]wO{WkQ}f@kIad@}Bgi@eDgzHoJckA}ZafC}B}_@Qw]?in@jCs]VcfAvCu~@kAq_FkH_sA]ezD~@iRjDoR`Waq@pb@sw@|FcXzA_ZeD}f@g_@}{BuJ}{At@aG~EyGlnF}]hjByObNkEnGmJZeUmO_rB{DoS_GgKuLmJgOaF}h@aBgn@pCiSuDaT}Kt{CbA
+
+route 坪山—坪地
+limits 0:50 8:60 53:100 82:60
+polyline soahj@qu`byEtqA|`AeE|Bcg@xr@y]`i@yJxSqVl~CaB|K{DfKsQfb@q{FlsJueDhiGmTvr@_Ilb@mUfxCuPpq@iZfs@ww@hoAo\rp@oqDvdGyjA~cBqe@dw@iuBn_DgUfb@u\bw@gJpe@c~@`wCkOha@{Rh`@g\ha@ea@d[ykBx}@osArl@{jAzn@if@t]}^d\e]x_@k\nc@w^bo@yYnm@eNv^mfEjeMo~BpqGkOvi@yhBlfIcFlOwOxZ}StYiu@tt@}~AhwAiYpTwOdIwKfDo\~CmYE{d@mDqkCy[qtIcl@yiRqi@slAqNk^qKuj@kVg`@uXk`@e]w\o_@aLaQa|GymMyTme@gX}u@aLyc@_]uoB}[geA_KeXuUse@e_@gi@gj@qf@ui@q^ewBqx@cm@qZcl@qh@gwDogEeaAuz@e[oQjq@ogB|NqZ`gBelElPa\heAm}AhdAaiB|OuRdaEybE
+
+route 龙华—石岩
+limits 0:60 37:50 54:60
+polyline sewej@whpnxErxDcyC}EcBqtRfpOchFl_DibKj{Fm[lTo}@v`Amu@pgBmFvG_rB~gBuPnJet@pUaZhOalB`|AcGhHs_@|r@g`ArdA_m@haAwOlSzPl~AzIpj@~HvmAtCpRf\~i@zmBfmCrwAlrC`EpN[rQeJvKy_F~uApG~|BfFbfDo@znJt@xe@nBfQvMfe@jq@jeBpdAduAp@`Fg@xFsQjW}xAfjAemA`n@ye@b[gW~WqP~X}Kp]iHbm@_XroI{FxgAmFzb@uK`_@cT~b@{dBr}C{FhYWj\~AzXzVh~Bl@~RaBtWmHtUuOlTooB~gBoMlQyG`NmJ~^eC|\Zd[hCxV~FzXrJ|UxHzLtVfVrl@fd@pS`MvmDdpC`KjKbQrZ~Mle@dFbo@~GzjExc@jjFYr^sH|q@oBhv@fBvoB~Jpz@aAnUoEv\er@hzBfCzCrTcr@
+
+route 沙头角—大梅沙
+limits 0:50 8:100 20:60 37:50 48:100 54:60 62:50 71:60
+polyline wyo_j@ijd{xExeBxl@fH|@`@sC}G}@svEs~AqWkLiXwPudCd{AypAciCyQwZ}iDokDcLmO_rAqrDqOm\kRuQydB_nAmhFc}Foi@i`@ahAck@oLmOcNmQ{|DqgDwL{O_AcIeFaKmL}FcYgAqF}AyI}GotBabDchH}lJ_hA}sAq_Aiw@qcCicB{IgKwD{Jah@ua@eZ{NaeAso@_VeSii@{r@_Xmi@mJiZqV_jA}Eef@k@{VnAao@jWyyAll@{nCnMm|@jFyk@vKwhC`CmyB{@qg@yC{o@sIez@gSwcAef@iyAq_@{q@ci@ot@qqNc}LqgAe{@gpBufB}[y}@i|@i{A~NeOlMec@nMkOvm@kPjKNfIlGvNdb@vMnYrX~c@|n@ns@dd@p]vg@dWxp@jQdj@rElg@cBhbAuSvy@_a@`X_SptA}vAxM}GjWiE~AuBsRgL{f@gN`AaLk@sCwOeE_IyFu^ku@_SsQ
+
+route 前海—深圳北站
+limits 0:60 1:100 42:60 58:100 96:50 123:60
+polyline itl~i@_}{fxEoDwoH__UdLoa@mA__@cEqp@oP{_@gOk`@_Vo_@o[g_@ed@q\ck@ikAytCw_AepCoT_f@wpAw}BqT_l@uIw^qMwy@kD__@{Bey@fEodDrKqqExJ}pGiGwoJaFcjDz@_wAnR_~GsEgrAek@shF{RujC}YyrRuMylB}\_tCiJ_zA}@euAtAo{@jDip@bLwiA~b@kqCbDmo@Eyb@yCqn@ua@keDcDu{A`@yU}J{n@eToaA}S{|BPuPdDwMfH{GdLyBjKdAdI~DrCzC`DpO[rHsGtMwSnIu_EqNm~AuCmYqBy^aIsY{NkLaL_tBc_Dw\y]mNqJcc@wOo_@gFgN[a\~A}_AxQii[peFgeAxGsN_@qWcDuS_NqFuKcHk^wYshEuG_q@oj@gaDuuA}|EslAwwDoYwlAkJqi@gG}h@wHalAa@q{AhFogAlj@olH|Bs|@iB}lAkE_n@cM_y@o{BorJ}Gwf@yDw|@bDeW~Uqf@nCkJz@}UiAoJiJgQeSkOwSqHwqCu[iMuBsU{IeVoOeQoRa_AqlAoY{XqX}NkVwIiY_Esp@c@u[~CyVxGqpAbj@_{Az{@aPvCkJoD}wBsgEaz@woAuVsZinAnz@g_@fPmXbQ
+
+route 坪山—葵涌
+limits 0:50 9:60 39:100 61:60
+polyline soahj@qu`byEtqA|`A|JeEfLuJvd@sk@xIiFzQwBhhD_gAhCoC]{AeZ}wAiUcwAaKwaA_RqkC{Bm|@Iu}@~HwTP_M_@ae@aLkn@iAwiAfGqyAkBk`CeAmQiOkx@oJo`D{L_`A_pCwyLmBab@jFkd@lGwLbvC}wC`cC{wBxnGkzEvcGgmEn[kRlUcJxgBo[blAy]ryAmg@fzBiw@`qAy\fyAgf@`y@sa@~`@mWnuCilCbxCmgCtsBcrBf{D}gDhhCgcCxuDc{EjoCurDn|@cfAna@m`@tj@oYvVmGhT{Cd`@cB~a@vArn@|K|\|NzPvMjT`ZlClLo@zLgBbEsD`E_M~CuF]kKsEgGuLsA{IjBg[~HmMhGoD~RqCfM@vp@~F`n@`Alr@_IlfAk_@`vBk~@lz@_e@rjAct@fUeKhl@sRz~DcaA}}BerDfNeO~g@ZdRyC|XgR_F_H
+
+route 宝安机场—深圳北站
+limits 0:30 16:50 22:100 52:50 61:100 95:50 110:100 112:60 116:80 131:100 171:50 198:60
+polyline q_}cj@gltaxEdFbBxOjb@}uDrcBgKtJ{BhFkCzM@rMlQnk@~a@vhAnhA_g@nHmA~Fp@|E~CfEdHtZty@nWjZ`t@`oBlF`DhJcBdHcIfwCetAvaAcl@reOk|Gtc@_XdI_HjUsZlUmm@jG}_@pDom@jBms@uAaYeEe]eJgSqHqJwOcLis@oYgUiN{Zg_@_Vwh@oj@ixAecIulT}r@k`Cqg@clCoRae@uIk\_g@q|CoE{bAg|@igFgP_w@{Tkr@mQc`@udAg}Aks@ieAiIqSyU}`Ac@g}CtBgo@nL_|@|q@}lC|\qaBhkAw`Fn|AizF`f@oxAv]q~@dy@kcBrb@ou@|qAymBzf@sk@~v@cz@hfAgaAfaAgt@fzAe`Ap|HerEnkAix@lqA}fAlo@so@ru@g{@j}@ijAj`BwdCphD_uF`iB}eCfcBuxBp|@idAtfAaiAzw@qq@hmA{mArv_@qp]dlDwiFvHqFtQ{FvJIlb@dEjT{AdM{JxPw[|b@mo@lVoc@|e@yfAhPiUvnAaqAjIgOPoRiJeU{A}Q|_@qwEbBmh@qEuj@qUi~@_Iod@eEi~@nBmbEgDox@|E}wD|RunG~VefEni@umGfu@}~HjEakAgD_cAuBuUyKen@sP}k@ca@ay@eL{Paa@}b@gc@s]ax@_b@wu@aUqd@mH_y@uDadFbFygBrEw`F]gkAiFefA{LsU_Eso@gQq]iMyw@aa@wc@uZug@cf@_k@uw@c`@w_AwR}o@kR{bAeFgs@yBor@BywGtB{v@xGoiAt@ou@gDaaAy[smEaOemCsFmq@aKut@qQi_AuuA}|EslAwwDoYwlAkJqi@gG}h@wHalAa@q{AhFogAlj@olH|Bs|@iB}lAkE_n@cM_y@o{BorJ}Gwf@yDw|@bDeW~Uqf@nCkJz@}UiAoJiJgQeSkOwSqHwqCu[iMuBsU{IeVoOeQoRa_AqlAoY{XqX}NkVwIiY_Esp@c@u[~CyVxGqpAbj@_{Az{@aPvCkJoD}wBsgEaz@woAuVsZinAnz@g_@fPmXbQ
+
+route 盐田综保区—横岗
+limits 0:30 4:60
+polyline gfwaj@{sz|xEs\thAkJ`HkIz@{uDycB}aCjnOiNfk@uRfj@qa@dx@sYp`@ui@bk@}aCt{BezAnzA}pCjcCeSbOeQpIwtCdfAoq@n]_n@jd@e{Ax}Aw|P`|Sw`AfsAkoBb~BsbEhgFam@x}@whAfdCkTr\eb@nf@uf@t_@yj@v[yRrH_tHx{Bem@|EgHqD_EeMuLrHqa@xMw~@vBp@vj@a[`rE]xZoGfG}d@fRklIpzAss@jKnHxnA
