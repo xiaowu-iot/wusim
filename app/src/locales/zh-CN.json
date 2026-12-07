@@ -1,9 +1,33 @@
 {
   "brandBy": "小物学长出品",
-  "top": { "current": "当前设备", "noDevice": "还没有设备", "addDevice": "添加设备", "connect": "连接", "disconnect": "断开" },
-  "nav": { "wb": "报文", "dev": "设备", "sc": "场景", "rp": "自动应答", "log": "日志", "set": "设置" },
-  "foot": { "online": "在线", "rate": "条/秒", "last": "最近" },
-  "common": { "loading": "加载中…", "edit": "修改", "delete": "删除", "cancel": "取消", "ok": "确定", "close": "关闭" },
+  "top": {
+    "current": "当前设备",
+    "noDevice": "还没有设备",
+    "addDevice": "添加设备",
+    "connect": "连接",
+    "disconnect": "断开"
+  },
+  "nav": {
+    "wb": "报文",
+    "dev": "设备",
+    "sc": "场景",
+    "rp": "自动应答",
+    "log": "日志",
+    "set": "设置"
+  },
+  "foot": {
+    "online": "在线",
+    "rate": "条/秒",
+    "last": "最近"
+  },
+  "common": {
+    "loading": "加载中…",
+    "edit": "修改",
+    "delete": "删除",
+    "cancel": "取消",
+    "ok": "确定",
+    "close": "关闭"
+  },
   "core": {
     "edition": "版本类型",
     "shell": "界面",
@@ -15,8 +39,17 @@
     "ws": "实时连接",
     "online": "已连接",
     "offline": "和内核的连接断了，正在重连",
-    "editions": { "portable": "免安装版", "installer": "安装版", "appimage": "AppImage", "dev": "开发" },
-    "shells": { "tauri": "窗口（WebView）", "browser": "系统浏览器", "none": "无" }
+    "editions": {
+      "portable": "免安装版",
+      "installer": "安装版",
+      "appimage": "AppImage",
+      "dev": "开发"
+    },
+    "shells": {
+      "tauri": "窗口（WebView）",
+      "browser": "系统浏览器",
+      "none": "无"
+    }
   },
   "update": {
     "title": "软件更新",
@@ -33,21 +66,41 @@
       "install": "正在安装 {c}",
       "ready": "已安装，重启后生效",
       "error": "更新失败：{m}"
-    }
+    },
+    "autoFound": "发现新版本 {v}，可以到「设置 → 更新」安装"
   },
-  "links": { "site": "官网", "learn": "小物学长学习站" },
+  "links": {
+    "site": "官网",
+    "learn": "小物学长学习站"
+  },
   "set": {
     "general": "通用",
     "update": "更新",
     "about": "关于",
     "language": "语言",
     "theme": "主题",
-    "themes": { "light": "浅色", "dark": "深色", "system": "跟随系统" },
+    "themes": {
+      "light": "浅色",
+      "dark": "深色",
+      "system": "跟随系统"
+    },
     "dataDir": "数据目录",
-    "dataDirHint": "设备列表、鉴权码、日志都在这里"
+    "dataDirHint": "设备列表、鉴权码、日志都在这里",
+    "timeZone": "设备时区",
+    "timeZoneHint": "报文里的「当前时间」按它算",
+    "logToDisk": "收发日志写盘",
+    "logToDiskHint": "按天写到数据目录的 logs/traffic-日期.log",
+    "retention": "保留天数",
+    "autoCheck": "启动时自动检查更新",
+    "saved": "已保存"
   },
-  "about": { "desc": "跨平台的车辆设备模拟器：JT/T 808 终端模拟、报文生成和解析、批量设备。" },
-  "coming": { "title": "{what}还在开发中", "desc": "按里程碑排在下一阶段（M3）。现在可以先用报文工作台和设备页。" },
+  "about": {
+    "desc": "跨平台的车辆设备模拟器：JT/T 808 终端模拟、报文生成和解析、批量设备。"
+  },
+  "coming": {
+    "title": "{what}还在开发中",
+    "desc": "按里程碑排在下一阶段（M3）。现在可以先用报文工作台和设备页。"
+  },
   "wb": {
     "packet": "报文",
     "unescaped": "转义前",
@@ -95,7 +148,19 @@
     "copyAs": "复制为…",
     "copySpaced": "十六进制（带空格）",
     "copyCompact": "十六进制（不带空格）",
-    "copyC": "C 数组"
+    "copyC": "C 数组",
+    "favorites": "收藏",
+    "favorite": "收藏",
+    "favName": "给这条报文起个名字",
+    "favAdded": "已收藏",
+    "favDelete": "删除收藏「{name}」？",
+    "sendRetarget": "换成目标设备后发送",
+    "sendRetargetTip": "终端号换成每台目标设备自己的，流水号重新分配，长度和校验重算",
+    "compare12": "对比第 1、2 帧",
+    "hideCompare": "收起对比",
+    "compareTitle": "两帧对比",
+    "diffBytes": "{n} 个字节不同",
+    "same": "完全相同"
   },
   "form": {
     "autoBit": "由经纬度正负自动设置",
@@ -109,11 +174,51 @@
     "timeNow": "空着用当前时间",
     "remove": "删除",
     "addItem": "添加一项",
-    "addExtra": "添加附加信息"
+    "addExtra": "添加附加信息",
+    "mode": {
+      "fixed": "固定",
+      "var": "变量",
+      "random": "随机",
+      "inc": "自增"
+    },
+    "modeTip": "点一下切换取值方式：固定 → 变量 → 随机 → 自增（发给多台设备时每台各自代入）",
+    "vars": {
+      "phone": "设备终端号",
+      "plate": "车牌",
+      "authCode": "鉴权码",
+      "imei": "IMEI",
+      "terminalId": "终端 ID",
+      "lat": "当前纬度",
+      "lng": "当前经度",
+      "speed": "当前速度",
+      "direction": "当前方向",
+      "mileage": "当前里程",
+      "now": "当前时间",
+      "seq": "流水号"
+    },
+    "min": "最小",
+    "max": "最大",
+    "start": "起始",
+    "step": "步长"
   },
   "dev": {
-    "st": { "online": "在线", "connecting": "连接中", "registering": "注册中", "authenticating": "鉴权中", "offline": "离线", "idle": "未上线" },
-    "ev": { "connecting": "连接平台", "registering": "发送注册", "authenticating": "发送鉴权", "online": "在线，开始上报", "offline": "断开", "idle": "已下线", "stopped": "终端停止" },
+    "st": {
+      "online": "在线",
+      "connecting": "连接中",
+      "registering": "注册中",
+      "authenticating": "鉴权中",
+      "offline": "离线",
+      "idle": "未上线"
+    },
+    "ev": {
+      "connecting": "连接平台",
+      "registering": "发送注册",
+      "authenticating": "发送鉴权",
+      "online": "在线，开始上报",
+      "offline": "断开",
+      "idle": "已下线",
+      "stopped": "终端停止"
+    },
     "confirmDelete": "删除 {n} 台设备？鉴权码会一起删掉。",
     "deleted": "已删除 {n} 台",
     "pickVersion": "至少选一个协议版本",
@@ -131,7 +236,17 @@
     "goOffline": "下线",
     "create": "新建设备",
     "batch": "批量生成",
-    "col": { "status": "状态", "phone": "终端号", "plate": "车牌", "version": "协议", "platform": "平台", "up": "上行", "down": "下行", "last": "最近消息", "uptime": "在线时长" },
+    "col": {
+      "status": "状态",
+      "phone": "终端号",
+      "plate": "车牌",
+      "version": "协议",
+      "platform": "平台",
+      "up": "上行",
+      "down": "下行",
+      "last": "最近消息",
+      "uptime": "在线时长"
+    },
     "noMatch": "没有匹配的设备",
     "empty": "还没有设备。批量生成几台试试？",
     "detail": "设备详情",
@@ -157,7 +272,11 @@
     "port": "端口",
     "reportInterval": "位置上报间隔（秒）",
     "heartbeatInterval": "心跳间隔（秒）",
-    "applyToAll": "同时改掉所有已有设备（在线的会重新上线）"
+    "applyToAll": "同时改掉所有已有设备（在线的会重新上线）",
+    "importCsv": "导入 CSV",
+    "exportCsv": "导出 CSV",
+    "imported": "导入 {n} 台，跳过 {s} 台已有的",
+    "csvHint": "列：终端号,车牌,协议版本,平台地址,端口（后两列可省）"
   },
   "log": {
     "search": "搜索消息 ID、终端号",
@@ -178,10 +297,31 @@
     "length": "长度",
     "summary": "摘要",
     "state": "状态",
-    "st": { "ok": "正常", "checksum": "校验错", "short": "不完整" },
+    "st": {
+      "ok": "正常",
+      "checksum": "校验错",
+      "short": "不完整"
+    },
     "empty": "还没有收发记录。设备上线后这里会实时滚动。",
     "openInWb": "在工作台打开",
     "resend": "重发",
-    "sum": { "alarm": "报警", "result": "结果", "authCode": "鉴权码", "items": "条", "blind": "盲区补报" }
+    "sum": {
+      "alarm": "报警",
+      "result": "结果",
+      "authCode": "鉴权码",
+      "items": "条",
+      "blind": "盲区补报",
+      "reply": "→ 应答 #{n}"
+    },
+    "stats": "统计",
+    "statsTitle": "收发统计",
+    "platformLatency": "平台应答耗时",
+    "terminalLatency": "终端应答耗时",
+    "count": "次数",
+    "avg": "平均",
+    "maxMs": "最长",
+    "msgCol": "消息",
+    "upCol": "上行",
+    "downCol": "下行"
   }
 }

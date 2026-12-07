@@ -12,6 +12,7 @@ export function summary(e: LogEntry): string {
   }
   if (s.replyId !== undefined) return `→ ${s.replyId} #${s.replySerial} · ${t('log.sum.result')} ${s.result}`
   if (s.authCode !== undefined) return `${t('log.sum.result')} ${s.result} · ${t('log.sum.authCode')} ${s.authCode}`
+  if (s.replySerial !== undefined) return t('log.sum.reply', { n: s.replySerial })
   if (s.result !== undefined) return `${t('log.sum.result')} ${s.result}`
   if (s.count !== undefined) return `${s.count} ${t('log.sum.items')}${s.blind ? ' · ' + t('log.sum.blind') : ''}`
   if (s.plate !== undefined) return String(s.plate)

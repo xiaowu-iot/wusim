@@ -1,9 +1,9 @@
-// 构建前检查：中英文界面语言包的键必须一致（jt808.* 是协议字段的英文名，中文直接用内核给的名字，不检查）
+// 构建前检查：中英文界面语言包的键必须一致（jt808.*、tree.* 是协议字段的英文名，中文直接用内核给的名字，不检查）
 import { readFileSync } from 'node:fs'
 
 const load = (f) => JSON.parse(readFileSync(new URL('../src/locales/' + f, import.meta.url), 'utf8'))
 const keys = (o, p = '') =>
-  Object.entries(o).flatMap(([k, v]) => (p === '' && k === 'jt808' ? [] : v && typeof v === 'object' ? keys(v, p + k + '.') : [p + k]))
+  Object.entries(o).flatMap(([k, v]) => (p === '' && (k === 'jt808' || k === 'tree') ? [] : v && typeof v === 'object' ? keys(v, p + k + '.') : [p + k]))
 
 const zh = new Set(keys(load('zh-CN.json')))
 const en = new Set(keys(load('en.json')))

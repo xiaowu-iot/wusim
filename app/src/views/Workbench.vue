@@ -2,7 +2,8 @@
 // 报文工作台：消息树 | 表单（生成）/ 粘贴解析 | 报文区
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api, type Catalog, type Frame, type MessageDef, type Parsed, type Values } from '../api'
+import { api, type Catalog, type Favorite, type Frame, type MessageDef, type Modes, type Parsed, type Values } from '../api'
+import FrameDiff from '../components/FrameDiff.vue'
 import FieldForm from '../components/FieldForm.vue'
 import PacketView from '../components/PacketView.vue'
 import { msgName, pt } from '../proto'
@@ -15,6 +16,13 @@ const query = ref('')
 const selected = ref(localStorage.getItem('wusim-wb-msg') || '0x0200')
 const schemas = reactive<Record<string, MessageDef>>({})
 const forms = reactive<Record<string, Values>>({})
+const modes = reactive<Record<string, Modes>>({})
+const favorites = ref<Favorite[]>([])
+const comparing = ref(false)
+function modesOf(id: string): Modes {
+  if (!modes[id]) modes[id] = {}
+  return modes[id]
+}
 const head = reactive({ version: '2019', phone: '', follow: true, serial: 1, autoSerial: true })
 const tab = ref<'build' | 'paste'>('build')
 
@@ -80,7 +88,8 @@ async function build() {
       id: selected.value,
       device: store.current,
       head: { version: head.version, phone, serial: head.serial },
-      values: forms[selected.value]
+      values: forms[selected.value],
+      modes: modesOf(selected.value)
     })
     built.value = r
     buildError.value = ''
@@ -88,7 +97,7 @@ async function build() {
     buildError.value = (e as Error).message
   }
 }
-watch([selected, () => forms[selected.value], head, () => store.current], scheduleBuild, { deep: true })
+watch([selected, () => forms[selected.value], () => modes[selected.value], head, () => store.current], scheduleBuild, { deep: true })
 watch(
   () => store.current,
   (p) => {
@@ -126,6 +135,7 @@ async function backfill(p: ParsedFrame) {
   const f = p.form
   if (!schemas[f.messageId]) await select(f.messageId)
   forms[f.messageId] = JSON.parse(JSON.stringify(f.values))
+  modes[f.messageId] = {}
   await select(f.messageId)
   head.version = f.head.version
   head.follow = false
@@ -149,16 +159,78 @@ watch(
 
 // ---------------------------------------------------------------- 发送、复制
 
-async function send(hex: string, mode: 'raw' | 'fix') {
+/** 生成页：每台设备按自己的变量、随机、自增各生成一帧再发 */
+async function sendForm() {
+  if (!targets.value.length) {
+    toast(t('wb.noDevice'))
+    return
+  }
+  try {
+    const r = await api<{ devices: number; offline: string[] }>('POST', '/wb/sendForm', {
+      id: selected.value,
+      follow: head.follow,
+      phones: targets.value,
+      head: { version: head.version, phone: head.phone, serial: head.serial },
+      values: forms[selected.value],
+      modes: modesOf(selected.value)
+    })
+    report(r)
+    if (head.autoSerial) head.serial = head.serial >= 65535 ? 1 : head.serial + 1
+    scheduleBuild()
+  } catch (e) {
+    toast((e as Error).message)
+  }
+}
+
+function report(r: { devices: number; offline: string[] }) {
+  if (r.devices === 0) toast(t('wb.allOffline'))
+  else toast(t('wb.sent', { n: r.devices }) + (r.offline.length ? ' · ' + t('wb.someOffline', { n: r.offline.length }) : ''))
+}
+
+// ---------------------------------------------------------------- 收藏
+
+async function loadFavorites() {
+  favorites.value = await api<Favorite[]>('GET', '/favorites')
+}
+async function addFavorite() {
+  const name = prompt(t('wb.favName'), msgName(selected.value, schema.value?.name || ''))
+  if (!name) return
+  try {
+    await api('POST', '/favorites/add', {
+      name,
+      msg: selected.value,
+      head: { version: head.version, phone: head.phone, follow: head.follow },
+      values: forms[selected.value],
+      modes: modesOf(selected.value)
+    })
+    await loadFavorites()
+    toast(t('wb.favAdded'))
+  } catch (e) {
+    toast((e as Error).message)
+  }
+}
+async function openFavorite(f: Favorite) {
+  await select(f.msg)
+  forms[f.msg] = JSON.parse(JSON.stringify(f.values || {}))
+  modes[f.msg] = JSON.parse(JSON.stringify(f.modes || {}))
+  if (f.head?.version && versions.value.includes(f.head.version)) head.version = f.head.version
+  head.follow = f.head?.follow !== false
+  if (f.head?.phone) head.phone = f.head.phone
+}
+async function deleteFavorite(f: Favorite) {
+  if (!confirm(t('wb.favDelete', { name: f.name }))) return
+  await api('POST', '/favorites/delete', { id: f.id })
+  await loadFavorites()
+}
+
+async function send(hex: string, mode: 'raw' | 'fix' | 'retarget') {
   if (!targets.value.length) {
     toast(t('wb.noDevice'))
     return
   }
   try {
     const r = await api<{ devices: number; offline: string[] }>('POST', '/wb/send', { phones: targets.value, hex, mode })
-    if (r.devices === 0) toast(t('wb.allOffline'))
-    else toast(t('wb.sent', { n: r.devices }) + (r.offline.length ? ' · ' + t('wb.someOffline', { n: r.offline.length }) : ''))
-    if (tab.value === 'build' && head.autoSerial) head.serial = head.serial >= 65535 ? 1 : head.serial + 1
+    report(r)
   } catch (e) {
     toast((e as Error).message)
   }
@@ -190,6 +262,7 @@ const right = computed<{ frame: Frame | null; wire: string; title: string }>(() 
 
 onMounted(() => {
   loadCatalog().catch((e) => (buildError.value = (e as Error).message))
+  loadFavorites().catch(() => {})
 })
 </script>
 
@@ -199,6 +272,13 @@ onMounted(() => {
     <div class="card">
       <div class="tree-search"><input class="in" v-model="query" :placeholder="t('wb.search')" /></div>
       <div class="scroll tree">
+        <template v-if="favorites.length">
+          <div class="proto">★ {{ t('wb.favorites') }}</div>
+          <div v-for="f in favorites" :key="f.id" class="msg" @click="openFavorite(f)">
+            <code>{{ f.msg === 'custom' ? '····' : f.msg }}</code><span>{{ f.name }}</span>
+            <span class="dir" :title="t('common.delete')" @click.stop="deleteFavorite(f)">×</span>
+          </div>
+        </template>
         <div class="proto">▾ JT/T 808 <span class="ver">2011 / 2013 / 2019</span></div>
         <template v-for="g in catalog?.groups || []" :key="g.key">
           <template v-if="filtered.some((m) => m.group === g.key)">
@@ -257,7 +337,7 @@ onMounted(() => {
           </div>
           <div class="fgroup">
             <div class="gh">{{ t('wb.body') }} · {{ msgName(selected, schema.name) === schema.name ? pt(schema.i18n, schema.name) : msgName(selected, schema.name) }}</div>
-            <FieldForm v-if="schema.fields && schema.fields.length" :fields="schema.fields" :model="forms[selected]" :version="head.version" />
+            <FieldForm v-if="schema.fields && schema.fields.length" :fields="schema.fields" :model="forms[selected]" :version="head.version" :modes="modesOf(selected)" />
             <div v-else class="muted" style="font-size: 13px">{{ t('wb.noBody') }}</div>
           </div>
           <div v-if="buildError" class="notice err">{{ buildError }}</div>
@@ -269,6 +349,10 @@ onMounted(() => {
         <div class="paste">
           <textarea class="in" v-model="pasteText" :placeholder="t('wb.pastePlaceholder')"></textarea>
           <div v-if="pasteError" class="notice err">{{ pasteError }}</div>
+          <div v-if="pasted.length >= 2" class="row" style="margin-top: 10px">
+            <button class="btn sm" @click="comparing = !comparing">{{ comparing ? t('wb.hideCompare') : t('wb.compare12') }}</button>
+          </div>
+          <FrameDiff v-if="comparing && pasted.length >= 2" :a="pasted[0].frame" :b="pasted[1].frame" />
           <div v-for="(p, i) in pasted" :key="i" class="framecard" :style="{ outline: i === pasteIdx ? '2px solid var(--brand)' : '' }" @click="pasteIdx = i">
             <div class="fh">
               <b>{{ p.frame.messageId || '?' }}</b>
@@ -283,6 +367,7 @@ onMounted(() => {
             <div class="acts">
               <button class="btn sm" @click.stop="send(p.frame.rawHex, 'raw')">{{ t('wb.sendRaw') }}</button>
               <button class="btn sm" @click.stop="send(p.frame.rawHex, 'fix')">{{ t('wb.sendFixed') }}</button>
+              <button class="btn sm" @click.stop="send(p.frame.rawHex, 'retarget')" :title="t('wb.sendRetargetTip')">{{ t('wb.sendRetarget') }}</button>
               <button class="btn sm" :disabled="!p.form" @click.stop="backfill(p)">{{ t('wb.backfill') }}</button>
             </div>
           </div>
@@ -294,10 +379,11 @@ onMounted(() => {
     <PacketView :frame="right.frame" :wire="right.wire" :title="right.title">
       <template #actions>
         <div class="pkt-actions" v-if="tab === 'build'">
-          <button class="btn primary" :disabled="!built || !!buildError" @click="built && send(built.hex, 'raw')">
+          <button class="btn primary" :disabled="!built || !!buildError" @click="sendForm">
             <svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>{{ t('wb.send') }} → {{ targetLabel }}
           </button>
           <div class="r">
+            <button class="btn" :disabled="!schema" @click="addFavorite">☆ {{ t('wb.favorite') }}</button>
             <select class="in" style="width: 150px" v-model="copyAs" @change="built && copyAs && copy(built.hex, copyAs)">
               <option value="">{{ t('wb.copyAs') }}</option>
               <option value="spaced">{{ t('wb.copySpaced') }}</option>

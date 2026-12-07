@@ -94,6 +94,30 @@ const form = reactive({
 })
 const conn = reactive({ name: '', host: '127.0.0.1', port: 7808, reportInterval: 10, heartbeatInterval: 30, applyToAll: false })
 const dialogError = ref('')
+const csvInput = ref<HTMLInputElement | null>(null)
+
+function exportCsv() {
+  const lines = ['phone,plate,version,host,port']
+  for (const x of store.devices) lines.push([x.phone, x.plate, x.version, x.host, x.port].join(','))
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'wusim-devices.csv'
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+async function importCsv(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  try {
+    const r = await api<{ imported: number; skipped: string[] }>('POST', '/devices/import', { csv: await file.text() })
+    toast(t('dev.imported', { n: r.imported, s: r.skipped.length }))
+  } catch (err) {
+    toast((err as Error).message)
+  } finally {
+    ;(e.target as HTMLInputElement).value = ''
+  }
+}
 
 function openDialog(d: 'create' | 'batch' | 'conn') {
   dialogError.value = ''
@@ -193,6 +217,9 @@ onUnmounted(() => clearInterval(tick))
           <button class="btn" @click="act('offline', store.selected)">{{ t('dev.goOffline') }}</button>
           <button class="btn danger" @click="act('delete', [...store.selected])">{{ t('common.delete') }}</button>
         </template>
+        <button class="btn" :title="t('dev.csvHint')" @click="csvInput?.click()">{{ t('dev.importCsv') }}</button>
+        <input ref="csvInput" type="file" accept=".csv,.txt" style="display: none" @change="importCsv" />
+        <button class="btn" :disabled="!store.devices.length" @click="exportCsv">{{ t('dev.exportCsv') }}</button>
         <button class="btn" @click="openDialog('create')">+ {{ t('dev.create') }}</button>
         <button class="btn primary" @click="openDialog('batch')">{{ t('dev.batch') }}</button>
       </div>

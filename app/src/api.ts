@@ -188,3 +188,9 @@ export type Health = {
   dataDir: string
 }
 export type Upd = { stage: string; component?: string; percent?: number; message?: string }
+
+/** 字段取值方式：固定（不记）、变量（值写成 ${...}）、随机、自增 */
+export type Mode = { mode: 'var' | 'random' | 'inc'; min?: number; max?: number; scale?: number; start?: number; step?: number }
+export type Modes = Record<string, Mode>
+export type Favorite = { id: string; name: string; msg: string; head: { version: string; phone?: string; follow?: boolean }; values: Values; modes: Modes }
+export type Settings = { timeZone: string; logToDisk: boolean; logRetentionDays: number; autoCheckUpdate: boolean }

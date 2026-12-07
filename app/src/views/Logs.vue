@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 收发日志：实时表（只画看得见的行，几千条也不卡）、筛选、暂停、导出；点一条看字段树，能在工作台打开或重发
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Frame, type LogEntry } from '../api'
 import PacketView from '../components/PacketView.vue'
@@ -15,6 +15,33 @@ const dir = ref<'' | 'up' | 'down'>('')
 const onlyProblems = ref(false)
 const follow = ref(true)
 const sel = ref<LogEntry | null>(null)
+type Lat = { count: number; avgMs: number; maxMs: number }
+const stats = ref<{ messages: { msgId: string; name: string; up: number; down: number }[]; platformLatency: Lat; terminalLatency: Lat } | null>(null)
+const showStats = ref(false)
+let statsTimer = 0
+async function loadStats() {
+  try {
+    stats.value = await api('GET', '/logs/stats')
+  } catch {
+    // 下一轮再试
+  }
+}
+watch(showStats, (on) => {
+  clearInterval(statsTimer)
+  if (on) {
+    loadStats()
+    statsTimer = window.setInterval(loadStats, 2000)
+  }
+})
+onUnmounted(() => clearInterval(statsTimer))
+// 页面被缓存起来（切到别的页）时不轮询，回来再接着
+onDeactivated(() => clearInterval(statsTimer))
+onActivated(() => {
+  if (showStats.value) {
+    loadStats()
+    statsTimer = window.setInterval(loadStats, 2000)
+  }
+})
 const detail = ref<{ hex: string; frame: Frame | null } | null>(null)
 
 const ROW = 37
@@ -92,6 +119,7 @@ async function clear() {
   await api('POST', '/logs/clear')
   store.logs = []
   sel.value = null
+  if (showStats.value) loadStats()
 }
 function exportCsv() {
   const head = ['time', 'device', 'direction', 'messageId', 'message', 'serial', 'length', 'state', 'summary']
@@ -135,8 +163,32 @@ onMounted(async () => {
       <div class="r">
         <span class="muted" style="font-size: 12px">{{ t('log.showing', { n: rows.length, total: store.logs.length }) }}</span>
         <button class="btn" @click="togglePause">{{ store.logsPaused ? '▶ ' + t('log.resume') + (store.logsSkipped ? ' (+' + store.logsSkipped + ')' : '') : '❚❚ ' + t('log.pause') }}</button>
+        <button class="btn" :class="{ primary: showStats }" @click="showStats = !showStats">{{ t('log.stats') }}</button>
         <button class="btn" @click="clear">{{ t('log.clear') }}</button>
         <button class="btn" @click="exportCsv">{{ t('log.export') }}</button>
+      </div>
+    </div>
+    <div class="card" v-if="showStats && stats" style="margin-bottom: 12px">
+      <div class="card-h">{{ t('log.statsTitle') }}</div>
+      <div class="card-b">
+        <div class="stats" style="grid-template-columns: repeat(2, 1fr)">
+          <div class="stat" v-for="k in ['platformLatency', 'terminalLatency'] as const" :key="k">
+            <div class="k">{{ t('log.' + k) }}</div>
+            <div class="v">{{ stats[k].avgMs }}<small>ms {{ t('log.avg') }} · {{ t('log.maxMs') }} {{ stats[k].maxMs }} ms · {{ t('log.count') }} {{ stats[k].count }}</small></div>
+          </div>
+        </div>
+        <div style="max-height: 180px; overflow: auto">
+          <table class="t">
+            <thead><tr><th>{{ t('log.msgCol') }}</th><th>{{ t('log.upCol') }}</th><th>{{ t('log.downCol') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="m in stats.messages" :key="m.msgId">
+                <td><span class="mono">{{ m.msgId }}</span> {{ msgName(m.msgId, m.name) }}</td>
+                <td class="mono">{{ m.up }}</td>
+                <td class="mono">{{ m.down }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
     <div class="logwrap" :class="{ detail: sel }">

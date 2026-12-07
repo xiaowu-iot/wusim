@@ -79,7 +79,19 @@ onMounted(async () => {
   // CI 冒烟测试靠这一行判断窗口真的把界面加载出来了
   api('POST', '/ui-hello', { shell, loadMs: uiLoadMs.value, userAgent: navigator.userAgent }).catch(() => {})
   loadDevices().catch(() => {})
+  autoCheck()
 })
+
+async function autoCheck() {
+  try {
+    const s = await api<{ autoCheckUpdate: boolean }>('GET', '/settings')
+    if (!s.autoCheckUpdate || !health.value || health.value.edition === 'dev') return
+    const c = await api<{ available: boolean; latest: string }>('GET', '/update/check')
+    if (c.available) toast(t('update.autoFound', { v: c.latest }))
+  } catch {
+    // 没网、更新源不通都不打扰
+  }
+}
 </script>
 
 <template>
@@ -130,12 +142,15 @@ onMounted(async () => {
     </nav>
 
     <main>
+      <!-- 切页面不丢工作台的表单、取值方式和日志页的筛选 -->
+      <KeepAlive :include="['Workbench', 'Logs']">
       <Workbench v-if="store.page === 'wb'" />
       <Devices v-else-if="store.page === 'dev'" />
       <Logs v-else-if="store.page === 'log'" />
       <Coming v-else-if="store.page === 'sc'" :what="t('nav.sc')" />
       <Coming v-else-if="store.page === 'rp'" :what="t('nav.rp')" />
       <Settings v-else :health="health" :ui-load-ms="uiLoadMs" :upd="upd" :theme="theme" @theme="applyTheme" />
+      </KeepAlive>
     </main>
 
     <footer class="foot" @click="go('log')">

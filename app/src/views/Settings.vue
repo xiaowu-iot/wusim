@@ -2,7 +2,9 @@
 // 设置：语言、主题、更新、关于（M0 的内核信息和更新流程搬到这里）
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api, shell, type Health, type Upd } from '../api'
+import { onMounted } from 'vue'
+import { api, shell, type Health, type Settings, type Upd } from '../api'
+import { toast } from '../store'
 import { setLang, type Lang } from '../i18n'
 import { store } from '../store'
 
@@ -16,6 +18,19 @@ const sec = ref('general')
 const check = ref<Check | null>(null)
 const checking = ref(false)
 const err = ref('')
+const prefs = ref<Settings | null>(null)
+const ZONES = ['Asia/Shanghai', 'Asia/Hong_Kong', 'Asia/Taipei', 'Asia/Ho_Chi_Minh', 'Asia/Bangkok', 'Asia/Singapore', 'Asia/Tokyo', 'Asia/Kolkata', 'Asia/Dubai', 'Europe/Moscow', 'Europe/London', 'UTC']
+onMounted(async () => {
+  prefs.value = await api<Settings>('GET', '/settings')
+})
+async function savePrefs(patch: Partial<Settings>) {
+  try {
+    prefs.value = await api<Settings>('POST', '/settings', patch)
+    toast(t('set.saved'))
+  } catch (e) {
+    toast((e as Error).message)
+  }
+}
 
 const edition = computed(() => (props.health ? t('core.editions.' + props.health.edition) : '…'))
 const shellName = computed(() => t('core.shells.' + (props.health?.shell === 'none' ? shell : props.health?.shell || shell)))
@@ -67,6 +82,24 @@ async function restart() {
               </div>
             </div>
           </div>
+          <template v-if="prefs">
+            <div class="setrow">
+              <div class="k"><b>{{ t('set.timeZone') }}</b><small>{{ t('set.timeZoneHint') }}</small></div>
+              <div class="v">
+                <select class="in" :value="prefs.timeZone" @change="savePrefs({ timeZone: ($event.target as HTMLSelectElement).value })">
+                  <option v-for="z in ZONES.includes(prefs.timeZone) ? ZONES : [prefs.timeZone, ...ZONES]" :key="z" :value="z">{{ z }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="setrow">
+              <div class="k"><b>{{ t('set.logToDisk') }}</b><small>{{ t('set.logToDiskHint') }}</small></div>
+              <div class="v">
+                <label class="switch"><input type="checkbox" :checked="prefs.logToDisk" @change="savePrefs({ logToDisk: ($event.target as HTMLInputElement).checked })" /><span></span></label>
+                <span class="muted">{{ t('set.retention') }}</span>
+                <input class="in mono" type="number" min="1" max="365" style="width: 90px" :value="prefs.logRetentionDays" @change="savePrefs({ logRetentionDays: Number(($event.target as HTMLInputElement).value) })" />
+              </div>
+            </div>
+          </template>
           <div class="setrow">
             <div class="k"><b>{{ t('set.dataDir') }}</b><small>{{ t('set.dataDirHint') }}</small></div>
             <div class="v mono" style="font-size: 12.5px; word-break: break-all">{{ health?.dataDir }}</div>
@@ -76,6 +109,9 @@ async function restart() {
         <template v-if="sec === 'update'">
           <div class="updbox">
             <h4>{{ t('update.title') }}</h4>
+            <label class="check" v-if="prefs" style="margin-bottom: 10px">
+              <input type="checkbox" class="chk" :checked="prefs.autoCheckUpdate" @change="savePrefs({ autoCheckUpdate: ($event.target as HTMLInputElement).checked })" />{{ t('set.autoCheck') }}
+            </label>
             <div class="row" style="flex-wrap: wrap">
               <button class="btn primary" :disabled="checking" @click="doCheck">{{ checking ? t('update.checking') : t('update.check') }}</button>
               <span v-if="check && !check.available" class="ok-text">{{ t('update.latest', { v: check.current }) }}</span>

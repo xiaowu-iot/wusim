@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Field } from '../api'
+import { treeName, treeValue } from '../proto'
 
 defineProps<{
   fields: Field[]
@@ -22,8 +23,8 @@ const emit = defineEmits<{ hover: [f: Field | null] }>()
       >
         <i :class="colors && colors.has(f) ? 'd' + colors.get(f) : ''"></i>
         <span class="off">{{ f.length > 0 ? f.offset + (f.length > 1 ? '–' + (f.offset + f.length - 1) : '') : '' }}</span>
-        <span class="nm" :title="f.name">{{ f.name }}</span>
-        <span class="vl" :title="f.problem || f.value">{{ f.problem || f.value }}</span>
+        <span class="nm" :title="f.name">{{ treeName(f.name) }}</span>
+        <span class="vl" :title="f.problem || f.value">{{ f.problem || treeValue(f.value) }}</span>
       </div>
       <FieldTree
         v-if="f.children && f.children.length"
