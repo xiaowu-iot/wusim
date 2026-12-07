@@ -72,9 +72,18 @@ public record GbConfig(int vehicleNo, String deviceId, String name, List<Channel
         faults = faults == null ? Set.of() : Set.copyOf(faults);
     }
 
-    /** 通道编码：把设备编码的类型码（第 11~13 位）换成 131，序号（后 7 位）加 index */
+    /**
+     * 通道编码：前 10 位同设备，类型码换成 131。
+     * <ul>
+     *   <li>IPC（类型码 132）：序号同设备，多通道时依次加 1</li>
+     *   <li>NVR 等其他类型：序号 = 设备序号后 5 位 × 100 + 通道号（从 1 起），不和同序号的 IPC 撞号</li>
+     * </ul>
+     */
     public static String channelId(String deviceId, int index) {
-        long serial = Long.parseLong(deviceId.substring(13)) + index;
+        long deviceSerial = Long.parseLong(deviceId.substring(13));
+        long serial = "132".equals(deviceId.substring(10, 13))
+                ? deviceSerial + index
+                : deviceSerial % 100_000 * 100 + index + 1;
         return deviceId.substring(0, 10) + "131" + String.format("%07d", serial % 10_000_000);
     }
 
