@@ -27,7 +27,7 @@
 
     <properties>
         <!-- 版本号统一在这里改，构建时也可以 -Drevision=x.y.z 覆盖 -->
-        <revision>0.1.0</revision>
+        <revision>0.2.0</revision>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>21</maven.compiler.release>
 

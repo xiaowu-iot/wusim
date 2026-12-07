@@ -1,6 +1,6 @@
 {
   "name": "wusim-app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Wusim 车辆设备模拟器：界面和桌面外壳",
   "license": "Apache-2.0",

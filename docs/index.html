@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wusim · 车辆设备模拟器</title>
-<meta name="description" content="Wusim：开源、跨平台的车辆设备模拟器。JT/T 808、主动安全、JT/T 1078、GB/T 19056、GB/T 32960、HJ 1239，选消息出报文，改参数实时重算，粘贴报文即可解析。">
+<meta name="description" content="Wusim：开源、跨平台的车辆设备模拟器。JT/T 808、主动安全、JT/T 1078、GB/T 19056、GB/T 32960、GB/T 28181、HJ 1239，选消息出报文，改参数实时重算，粘贴报文即可解析。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
 :root{
@@ -205,6 +205,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--ink-3);f
       <div class="proto"><div class="std">JT/T 1078<small>2016</small></div><p data-i18n="p1078">音视频属性、实时音视频和回放请求、录像列表，按指令推送 H.264 测试画面。</p></div>
       <div class="proto"><div class="std">GB/T 19056<small data-i18n="p19056s">行驶记录仪</small></div><p data-i18n="p19056">经 0x8700 / 0x0700 应答记录仪数据采集命令。</p></div>
       <div class="proto"><div class="std">GB/T 32960<small data-i18n="p32960s">新能源车</small></div><p data-i18n="p32960">车辆登入登出、实时和补发数据（整车、电机、电池、极值、报警）、心跳校时。</p></div>
+      <div class="proto"><div class="std">GB/T 28181<small data-i18n="p28181s">国标视频设备</small></div><p data-i18n="p28181">摄像机 / 录像机注册、心跳、目录、移动位置，点播推 PS/RTP 测试画面，云台指令解析。</p></div>
       <div class="proto"><div class="std">HJ 1239<small data-i18n="pHjs">重型柴油车</small></div><p data-i18n="pHj">远程排放监控：OBD 信息和数据流上报。</p></div>
       <div class="proto plan"><div class="std">JT/T 809<small data-i18n="p809s">规划中</small></div><p data-i18n="p809">下级平台模拟（平台级联），在后续版本加入。</p></div>
       <div class="proto plan"><div class="std" data-i18n-html="pCustomStd">自定义<small>私有扩展</small></div><p data-i18n="pCustom">自定义消息 ID 和消息体，厂家私有附加信息也能造。</p></div>
@@ -296,6 +297,7 @@ const I18N = {
     p1078:'音视频属性、实时音视频和回放请求、录像列表，按指令推送 H.264 测试画面。',
     p19056s:'行驶记录仪', p19056:'经 0x8700 / 0x0700 应答记录仪数据采集命令。',
     p32960s:'新能源车', p32960:'车辆登入登出、实时和补发数据（整车、电机、电池、极值、报警）、心跳校时。',
+    p28181s:'国标视频设备', p28181:'摄像机 / 录像机注册、心跳、目录、移动位置，点播推 PS/RTP 测试画面，云台指令解析。',
     pHjs:'重型柴油车', pHj:'远程排放监控：OBD 信息和数据流上报。',
     p809s:'规划中', p809:'下级平台模拟（平台级联），在后续版本加入。',
     pCustomStd:'自定义<small>私有扩展</small>', pCustom:'自定义消息 ID 和消息体，厂家私有附加信息也能造。',
@@ -328,6 +330,7 @@ const I18N = {
     p1078:'A/V attributes, live and playback requests, recording lists; pushes an H.264 test picture on request.',
     p19056s:'Driving recorder', p19056:'Answers recorder data collection commands via 0x8700 / 0x0700.',
     p32960s:'New energy vehicles', p32960:'Vehicle login/logout, real-time and resent data (vehicle, motor, battery, extremes, alarms), heartbeat and time sync.',
+    p28181s:'Video devices', p28181:'Camera / recorder registration, keepalive, catalog, mobile position, live PS/RTP test streams, PTZ decoding.',
     pHjs:'Heavy-duty diesel', pHj:'Remote emissions monitoring: OBD info and data stream reports.',
     p809s:'Planned', p809:'Lower-platform simulation (platform cascading) in a later release.',
     pCustomStd:'Custom<small>Private extensions</small>', pCustom:'Custom message IDs and bodies, including vendor-specific location extras.',
