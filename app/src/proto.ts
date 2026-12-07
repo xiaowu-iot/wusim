@@ -8,8 +8,12 @@ export function pt(key: string | undefined, fallback: string): string {
 }
 
 /** 消息名：jt808.m.0200 */
+const GB_NAMES: Record<string, string> = { 注册: 'gb28181.n.register', '注册（带认证）': 'gb28181.n.registerAuth', 注销: 'gb28181.n.unregister' }
+
 export function msgName(id: string, fallback: string): string {
-  if (!id || !id.startsWith('0x')) return fallback
+  // GB/T 28181：消息 ID 是 SIP 方法名或状态码，名字是 MANSCDP 的 CmdType（本身就是英文）
+  if (id && !id.startsWith('0x')) return GB_NAMES[fallback] ? pt(GB_NAMES[fallback], fallback) : fallback
+  if (!id) return fallback
   // 808 的消息 ID 是 2 字节（0x0200），32960 的命令是 1 字节（0x02）
   if (id.length === 4) return pt('gb32960.m.' + id.slice(2).toUpperCase(), fallback)
   return pt('jt808.m.' + id.slice(2).toUpperCase().padStart(4, '0'), fallback)

@@ -6,7 +6,10 @@ import io.github.xiaowuiot.wusim.core.traffic.Traffic;
 import io.github.xiaowuiot.wusim.engine.EngineListener;
 import io.github.xiaowuiot.wusim.engine.Fleet;
 import io.github.xiaowuiot.wusim.engine.config.ServerAddress;
+import io.github.xiaowuiot.wusim.core.Core;
 import io.github.xiaowuiot.wusim.engine.fault.Fault;
+import io.github.xiaowuiot.wusim.engine.gb28181.GbConfig;
+import io.github.xiaowuiot.wusim.engine.gb28181.GbFault;
 import io.github.xiaowuiot.wusim.engine.jt808.Terminal;
 import io.github.xiaowuiot.wusim.engine.motion.MotionSnapshot;
 
@@ -59,6 +62,8 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
     private final Fleet fleet;
     private final Consumer<Map<String, ?>> push;
     private final Object lock = new Object();
+    /** 国标设备推本地视频文件用的 ffmpeg，null 用 PATH 里的 */
+    private volatile String ffmpeg;
 
     // 每秒速率
     private long rateWindowStart = System.currentTimeMillis();
@@ -114,6 +119,16 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                 m.put("position", pos);
                 m.put("soc", Math.round(ev.soc() * 10) / 10.0);
             });
+            fleet.gb(phone).ifPresent(gb -> {
+                MotionSnapshot s = gb.motionSnapshot();
+                Map<String, Object> pos = new LinkedHashMap<>();
+                pos.put("lat", s.position().lat());
+                pos.put("lng", s.position().lng());
+                pos.put("speed", s.speedKmh());
+                pos.put("route", s.routeName());
+                m.put("position", pos);
+                m.put("gbRuntime", gb.view());
+            });
             return m;
         }
     }
@@ -126,6 +141,14 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             if (d != null) {
                 v.put("phone", d.phone);
                 v.put("plate", d.plate);
+                if (d.gb != null) {
+                    v.put("deviceId", d.phone);
+                    v.put("platformId", d.gb.platformId);
+                    v.put("domain", d.gb.domain);
+                    v.put("channelId", d.gb.channels.isEmpty() ? "" : d.gb.channels.get(0).id);
+                    fleet.gb(phone).ifPresent(g -> v.putAll(g.variables()));
+                    return v;
+                }
                 String code = fleet.authCode(phone);
                 v.put("authCode", code == null ? "" : code);
                 fleet.terminal(phone).ifPresent(t -> {
@@ -197,11 +220,17 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                 throw new IllegalArgumentException("数量要在 1 ~ " + MAX_DEVICES + " 之间");
             }
             checkCapacity(count);
-            boolean gb = Fleet.Device.GB32960.equals(req.path("protocol").asText(Fleet.Device.JT808));
-            String start = req.path("startPhone").asText(gb ? "LWSIM000000000001" : "13800000001").trim().toUpperCase();
+            String protocol = req.path("protocol").asText(Fleet.Device.JT808);
+            boolean gb = Fleet.Device.GB32960.equals(protocol);
+            boolean gb28181 = Fleet.Device.GB28181.equals(protocol);
+            String start = req.path("startPhone").asText(gb ? "LWSIM000000000001" : gb28181 ? "34020000001320000001" : "13800000001")
+                    .trim().toUpperCase();
             Matcher sm = Pattern.compile("^(.*?)(\\d+)$").matcher(start);
             if (!sm.matches() || !gb && !sm.group(1).isEmpty()) {
-                throw new IllegalArgumentException(gb ? "起始 VIN 要以数字结尾" : "起始终端号只能是数字");
+                throw new IllegalArgumentException(gb ? "起始 VIN 要以数字结尾" : gb28181 ? "起始设备编码只能是数字" : "起始终端号只能是数字");
+            }
+            if (gb28181 && start.length() != 20) {
+                throw new IllegalArgumentException("设备编码要 20 位数字");
             }
             String prefix = sm.group(1);
             String digits = sm.group(2);
@@ -233,6 +262,12 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                 one.put("phone", p);
                 one.put("plate", plate);
                 one.put("version", versions.get(i % versions.size()));
+                if (gb28181) {
+                    // 通道按每台设备自己的编码重新生成
+                    if (one.path("gb").isObject()) {
+                        ((com.fasterxml.jackson.databind.node.ObjectNode) one.path("gb")).remove("channels");
+                    }
+                }
                 created.add(fromRequest(one, null));
             }
             for (DeviceStore.Device d : created) {
@@ -342,7 +377,7 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             int changed = 0;
             for (String p : list) {
                 DeviceStore.Device d = devices.get(p);
-                if (Fleet.Device.GB32960.equals(d.protocol)) {
+                if (!Fleet.Device.JT808.equals(d.protocol)) {
                     continue;
                 }
                 List<String> fs = new ArrayList<>(d.faults == null ? List.of() : d.faults);
@@ -403,7 +438,11 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             for (String p : list) {
                 DeviceStore.Device d = devices.get(p);
                 Duration delay = perSecond > 0 ? Duration.ofMillis(i * 1000L / perSecond) : Duration.ZERO;
-                fleet.online(toFleet(d), delay);
+                if (Fleet.Device.GB28181.equals(d.protocol)) {
+                    fleet.onlineGb(toGb(d), delay, ffmpeg);
+                } else {
+                    fleet.online(toFleet(d), delay);
+                }
                 Runtime r = runtime.get(p);
                 // 界面上先显示「连接中」，连接过程由引擎报上来的事件记录，这里不记
                 r.status = "connecting";
@@ -447,6 +486,24 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
         return r;
     }
 
+    /** 国标设备：设备侧挂断一个点播 */
+    public Map<String, Object> hangup(String phone, String callId) {
+        require(phone);
+        boolean ok = fleet.gb(phone).map(g -> {
+            g.hangup(callId);
+            return true;
+        }).orElse(false);
+        if (!ok) {
+            throw new IllegalArgumentException("设备不在线");
+        }
+        return Map.of("ok", true);
+    }
+
+    /** 推本地视频文件用的 ffmpeg 路径，空用 PATH 里的 */
+    public void ffmpeg(String path) {
+        this.ffmpeg = path == null || path.isBlank() ? null : path.trim();
+    }
+
     public DeviceStore.Connection connection() {
         synchronized (lock) {
             return data.connection;
@@ -467,6 +524,10 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             List<String> restart = new ArrayList<>();
             if (req.path("applyToAll").asBoolean(false)) {
                 for (DeviceStore.Device d : devices.values()) {
+                    if (Fleet.Device.GB28181.equals(d.protocol)) {
+                        // 国标设备连的是 SIP 端口，不跟着 808 的默认连接改
+                        continue;
+                    }
                     d.host = c.host;
                     d.port = c.port;
                     d.reportInterval = c.reportInterval;
@@ -616,6 +677,9 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
         m.put("lastMsgId", r.lastMsgId);
         m.put("lastMsgName", r.lastMsgName);
         m.put("lastAt", r.lastAt);
+        if (d.gb != null) {
+            m.put("gb", d.gb);
+        }
         return m;
     }
 
@@ -645,6 +709,22 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
         if (req.has("faultScale")) {
             d.faultScale = scale(req.path("faultScale").asDouble(1));
         }
+        if (Fleet.Device.GB28181.equals(d.protocol)) {
+            if (!d.phone.matches("\\d{20}")) {
+                throw new IllegalArgumentException("设备编码要 20 位数字：" + d.phone);
+            }
+            if (d.plate.isBlank()) {
+                d.plate = "Wusim " + d.phone.substring(14);
+            }
+            if (old == null && !req.has("port")) {
+                d.port = 5060;
+            }
+            d.gb = gbFrom(req, old != null ? old.gb : null, d.phone, d.plate);
+            d.version = d.gb.gbVersion;
+            d.video = true;
+            d.activeSafety = false;
+            return d;
+        }
         if (Fleet.Device.GB32960.equals(d.protocol)) {
             d.phone = d.phone.toUpperCase();
             if (!d.phone.matches("[0-9A-Z]{17}")) {
@@ -657,7 +737,7 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             return d;
         }
         if (!Fleet.Device.JT808.equals(d.protocol)) {
-            throw new IllegalArgumentException("协议只能是 jt808 或 gb32960");
+            throw new IllegalArgumentException("协议只能是 jt808、gb32960 或 gb28181");
         }
         if (!d.phone.matches("\\d{1,20}")) {
             throw new IllegalArgumentException("终端号只能是 20 位以内的数字");
@@ -711,6 +791,83 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             list.add(p);
         }
         return list;
+    }
+
+    private static GbConfig toGb(DeviceStore.Device d) {
+        DeviceStore.Gb g = d.gb == null ? new DeviceStore.Gb() : d.gb;
+        List<GbConfig.Channel> channels = new ArrayList<>();
+        for (DeviceStore.Channel c : g.channels) {
+            channels.add(new GbConfig.Channel(c.id, c.name, c.ptzType, c.online));
+        }
+        Set<GbFault> faults = new java.util.HashSet<>();
+        for (String f : g.faults) {
+            faults.add(GbFault.parse(f));
+        }
+        return new GbConfig(d.vehicleNo, d.phone, d.plate, channels, d.host, d.port, g.platformId, g.domain, g.password,
+                "TCP".equalsIgnoreCase(g.transport), Duration.ofSeconds(g.expires), Duration.ofSeconds(d.heartbeatInterval),
+                g.heartbeatTimeouts, g.algorithm, g.gbVersion, g.versionHeader, g.versionValue, g.catalogPerPacket, g.charset,
+                g.localIp, g.videoFile, g.positionByChannel, faults);
+    }
+
+    /** 国标设备的参数：没给的用旧值或默认值；通道没给就按设备编码生成 */
+    private static DeviceStore.Gb gbFrom(JsonNode req, DeviceStore.Gb old, String deviceId, String name) {
+        DeviceStore.Gb g = new DeviceStore.Gb();
+        if (old != null) {
+            g = Core.JSON.convertValue(old, DeviceStore.Gb.class);
+        }
+        JsonNode n = req.path("gb");
+        if (n.isObject()) {
+            try {
+                g = Core.JSON.readerForUpdating(g).readValue(n);
+            } catch (java.io.IOException e) {
+                throw new IllegalArgumentException("国标参数格式不对：" + e.getMessage());
+            }
+        }
+        if (g.platformId == null || !g.platformId.matches("\\d{20}")) {
+            throw new IllegalArgumentException("平台编码要 20 位数字");
+        }
+        if (g.domain == null || !g.domain.matches("\\d{10}")) {
+            throw new IllegalArgumentException("SIP 域要 10 位数字");
+        }
+        g.transport = "TCP".equalsIgnoreCase(g.transport) ? "TCP" : "UDP";
+        g.gbVersion = "2022".equals(g.gbVersion) ? "2022" : "2016";
+        if (g.expires < 60 || g.expires > 86400) {
+            throw new IllegalArgumentException("注册有效期要在 60 ~ 86400 秒之间");
+        }
+        g.heartbeatTimeouts = Math.clamp(g.heartbeatTimeouts, 1, 100);
+        g.catalogPerPacket = Math.clamp(g.catalogPerPacket, 1, 100);
+        if (!List.of("auto", "MD5", "SHA-256").contains(g.algorithm)) {
+            throw new IllegalArgumentException("摘要算法只能是 auto / MD5 / SHA-256");
+        }
+        if (!List.of("GB2312", "UTF-8", "GB2312-UTF8").contains(g.charset)) {
+            throw new IllegalArgumentException("字符集只能是 GB2312 / UTF-8 / GB2312-UTF8");
+        }
+        for (String f : g.faults) {
+            GbFault.parse(f);
+        }
+        int count = req.path("channelCount").asInt(0);
+        if (g.channels == null || g.channels.isEmpty() || count > 0) {
+            int n2 = Math.clamp(count <= 0 ? 1 : count, 1, 256);
+            g.channels = new ArrayList<>();
+            for (int i = 0; i < n2; i++) {
+                GbConfig.Channel c = GbConfig.defaultChannel(deviceId, i, name);
+                DeviceStore.Channel x = new DeviceStore.Channel();
+                x.id = c.id();
+                x.name = c.name();
+                x.ptzType = c.ptzType();
+                x.online = true;
+                g.channels.add(x);
+            }
+        }
+        for (DeviceStore.Channel c : g.channels) {
+            if (c.id == null || !c.id.matches("\\d{20}")) {
+                throw new IllegalArgumentException("通道编码要 20 位数字：" + c.id);
+            }
+            if (c.name == null || c.name.isBlank()) {
+                c.name = c.id;
+            }
+        }
+        return g;
     }
 
     private static Fleet.Device toFleet(DeviceStore.Device d) {

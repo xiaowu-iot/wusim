@@ -26,7 +26,9 @@
     "delete": "删除",
     "cancel": "取消",
     "ok": "确定",
-    "close": "关闭"
+    "close": "关闭",
+    "copy": "复制",
+    "copied": "已复制"
   },
   "core": {
     "edition": "版本类型",
@@ -93,7 +95,9 @@
     "logToDiskHint": "按天写到数据目录的 logs/traffic-日期.log",
     "retention": "保留天数",
     "autoCheck": "启动时自动检查更新",
-    "saved": "已保存"
+    "saved": "已保存",
+    "ffmpeg": "ffmpeg 路径",
+    "ffmpegHint": "国标设备推本地视频文件时用，留空用系统 PATH 里的 ffmpeg"
   },
   "about": {
     "desc": "跨平台的车辆设备模拟器：JT/T 808 终端模拟、报文生成和解析、批量设备。"
@@ -457,5 +461,97 @@
     "customId": "应答的消息 ID",
     "customBodyTip": "消息体十六进制，{'{replySerial}'} {'{replyId}'} 会换成这条指令的流水号和消息 ID",
     "note": "1078 推流源用的是模拟器生成的画面，主动安全附件是生成的图片；用自己的视频和图片放在 v0.2。"
+  },
+  "gb28181": {
+    "n": {
+      "register": "注册",
+      "registerAuth": "注册（带认证）",
+      "unregister": "注销"
+    }
+  },
+  "gb": {
+    "deviceId": "设备编码",
+    "name": "设备名称",
+    "startId": "起始设备编码",
+    "nameRule": "名称规则",
+    "sipAddr": "平台 SIP 地址",
+    "platformId": "平台编码",
+    "domain": "SIP 域",
+    "password": "注册密码",
+    "transport": "信令传输",
+    "version": "标准版本",
+    "versionHeader": "版本标识头",
+    "versionHeaderHint": "2022 版注册时带，待按标准原文核对，先可配",
+    "channelCount": "通道数",
+    "catalogPerPacket": "目录每包条数",
+    "heartbeat": "心跳周期（秒）",
+    "expires": "注册有效期（秒）",
+    "algorithm": "摘要算法",
+    "algAuto": "跟随平台",
+    "charset": "XML 字符集",
+    "charsetMixed": "声明 GB2312、实际 UTF-8",
+    "localIp": "本机地址",
+    "localIpHint": "写进 Via、Contact、SDP，留空自动取",
+    "videoFile": "视频文件",
+    "videoFileHint": "留空用内置测试画面，填了要装 ffmpeg",
+    "positionByChannel": "移动位置通知用通道编码（默认用设备编码）",
+    "faults": "异常开关",
+    "edit": "国标参数",
+    "platform": "平台",
+    "local": "本机",
+    "register": "注册",
+    "expiresIn": "{s} 秒后到期",
+    "platformTime": "平台时间",
+    "channels": "通道",
+    "dialogs": "对话",
+    "play": "点播",
+    "hangup": "挂断",
+    "packets": "已发 {n} 包",
+    "sub": "移动位置订阅",
+    "subInfo": "每 {i} 秒 · 已发 {n} 次 · {s} 秒后到期",
+    "noDialogs": "没有点播和订阅",
+    "notes": "设备日志",
+    "recentSip": "最近的 SIP 报文",
+    "reg": {
+      "idle": "未注册",
+      "registering": "注册中",
+      "authenticating": "认证中",
+      "registered": "已注册",
+      "failed": "注册失败",
+      "expired": "已到期"
+    },
+    "st": {
+      "waiting-ack": "等 ACK",
+      "connecting": "连接平台",
+      "accepting": "等平台来连",
+      "streaming": "推流中",
+      "stopped": "已停止",
+      "error": "出错",
+      "broken": "已中断",
+      "no-stream": "不推流"
+    },
+    "f": {
+      "wrong-password": "密码错",
+      "no-refresh": "注册不刷新",
+      "no-keepalive": "不发心跳",
+      "catalog-drop": "目录少报一包",
+      "no-stream": "点播不推流",
+      "stream-break": "推流中断",
+      "wrong-ssrc": "错误 SSRC",
+      "reject-invite": "拒绝点播（486）"
+    },
+    "wb": {
+      "title": "GB/T 28181 报文",
+      "template": "模板",
+      "send": "发送",
+      "parse": "解析",
+      "hint": "${'{deviceId}'}、${'{platformId}'}、${'{localIp}'} 等变量按每台设备替换，${'{branch}'}、${'{tag}'}、${'{callId}'} 每次新生成；换行和 Content-Length 自动修正",
+      "startLine": "起始行",
+      "headers": "头",
+      "body": "正文",
+      "pasteHint": "粘贴一段 SIP 报文，点「解析」",
+      "needGb": "先选国标设备",
+      "sent": "已从 {n} 台设备发出"
+    }
   }
 }

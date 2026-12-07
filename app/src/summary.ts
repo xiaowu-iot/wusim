@@ -16,5 +16,6 @@ export function summary(e: LogEntry): string {
   if (s.result !== undefined) return `${t('log.sum.result')} ${s.result}`
   if (s.count !== undefined) return `${s.count} ${t('log.sum.items')}${s.blind ? ' · ' + t('log.sum.blind') : ''}`
   if (s.plate !== undefined) return String(s.plate)
+  if (s.cseq !== undefined) return 'CSeq ' + s.cseq
   return ''
 }

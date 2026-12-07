@@ -99,6 +99,12 @@ async function restart() {
                 <input class="in mono" type="number" min="1" max="365" style="width: 90px" :value="prefs.logRetentionDays" @change="savePrefs({ logRetentionDays: Number(($event.target as HTMLInputElement).value) })" />
               </div>
             </div>
+            <div class="setrow">
+              <div class="k"><b>{{ t('set.ffmpeg') }}</b><small>{{ t('set.ffmpegHint') }}</small></div>
+              <div class="v">
+                <input class="in mono" style="width: 320px" :value="prefs.ffmpegPath || ''" placeholder="ffmpeg" @change="savePrefs({ ffmpegPath: ($event.target as HTMLInputElement).value })" />
+              </div>
+            </div>
           </template>
           <div class="setrow">
             <div class="k"><b>{{ t('set.dataDir') }}</b><small>{{ t('set.dataDirHint') }}</small></div>

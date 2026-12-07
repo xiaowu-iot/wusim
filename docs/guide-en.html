@@ -29,6 +29,7 @@
   <a href="#replies">Auto replies</a>
   <a href="#logs">Log and statistics</a>
   <a href="#gb32960">GB/T 32960 EVs</a>
+  <a href="#gb28181">GB/T 28181 cameras</a>
   <a href="#settings">Settings and updates</a>
   <a href="#cli">Command line</a>
   <a href="#faq">FAQ</a>
@@ -123,6 +124,17 @@
 <h2 id="gb32960">GB/T 32960 EVs</h2>
 <p>Switch to "GB/T 32960" when creating devices: the key is a 17-character VIN (the trailing digits count up in bulk), plus platform address, port and report interval. Online vehicles log in and report realtime data — vehicle, motors, position, cell extremes, alarms — with SOC following driving and charging; traffic goes to the log as well, parsed with the GB/T 32960 inspector.</p>
 
+<h2 id="gb28181">GB/T 28181 cameras</h2>
+<p>Switch to "GB/T 28181" when creating devices to simulate a camera (IPC) or recorder (NVR) for testing a video platform's GB/T 28181 access (WVP, ZLMediaKit and the like):</p>
+<ul>
+  <li>Enter a 20-digit device ID (counts up in bulk), the platform SIP address and port, platform ID, SIP domain and password, and pick UDP / TCP and 2016 / 2022. Channel IDs are generated from the device ID; an NVR gets several channels.</li>
+  <li>Online devices register (401 digest, algorithm follows the platform or is forced to MD5 / SHA-256), refresh before expiry and send keepalives; they answer Catalog (split into packets as configured), DeviceInfo and DeviceStatus queries, and send MobilePosition NOTIFYs at the subscribed interval while driving a built-in route.</li>
+  <li>Live view: PS/RTP is pushed as the platform's SDP asks (UDP, TCP active or passive). The picture is a built-in test pattern (no ffmpeg needed) or a local video file (needs ffmpeg; set its path in Settings). The stream stops on BYE and can be hung up from the device side.</li>
+  <li>PTZ commands are decoded into readable text in the device log and shown on the picture.</li>
+  <li>The detail panel shows registration, live streams and subscriptions with packet counts and bitrate, the device log and recent SIP messages (copyable). "GB settings" changes parameters and faults (wrong password, no refresh, no keepalive, drop a catalog packet, answer without streaming, stop streaming, wrong SSRC, reject INVITE); online devices re-register.</li>
+  <li>In the packet workbench, "GB/T 28181" offers REGISTER, keepalive, catalog, position, alarm and BYE templates with per-device variables such as <code>${deviceId}</code>; pasted SIP messages are split into start line, headers and a MANSCDP field tree.</li>
+</ul>
+
 <h2 id="settings">Settings and updates</h2>
 <ul>
   <li>Language (Simplified Chinese / English), theme (light / dark / system).</li>
@@ -133,6 +145,7 @@
 
 <h2 id="cli">Command line</h2>
 <pre>wusim-core platform --port 7808 [--gb-port 7814]     # simple JT/T 808 (and GB/T 32960) platform for local testing
+wusim-core platform --sip-port 5060 [--sip-invite]    # adds a simple GB/T 28181 platform (password 12345678): queries the catalog, subscribes positions, --sip-invite plays the first channel
 wusim-core sim --server 127.0.0.1:7808 --count 2000  # headless bulk simulation for load tests and CI, see sim --help</pre>
 <p><code>wusim-core.jar</code> lives in <code>app/version/</code> of the program folder; run it with the bundled JRE: <code>runtime/version/bin/java -jar app/version/wusim-core.jar …</code>.</p>
 

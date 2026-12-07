@@ -26,7 +26,9 @@
     "delete": "Delete",
     "cancel": "Cancel",
     "ok": "OK",
-    "close": "Close"
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "core": {
     "edition": "Edition",
@@ -93,7 +95,9 @@
     "logToDiskHint": "One file per day: logs/traffic-date.log in the data folder",
     "retention": "Keep days",
     "autoCheck": "Check for updates on startup",
-    "saved": "Saved"
+    "saved": "Saved",
+    "ffmpeg": "ffmpeg path",
+    "ffmpegHint": "Used when a GB/T 28181 device streams a local video file; empty = ffmpeg on PATH"
   },
   "about": {
     "desc": "Cross-platform vehicle device simulator: JT/T 808 terminals, packet builder and parser, devices in bulk."
@@ -948,6 +952,98 @@
       "06": "Platform logout",
       "07": "Heartbeat",
       "08": "Time sync"
+    }
+  },
+  "gb28181": {
+    "n": {
+      "register": "Register",
+      "registerAuth": "Register (auth)",
+      "unregister": "Unregister"
+    }
+  },
+  "gb": {
+    "deviceId": "Device ID",
+    "name": "Device name",
+    "startId": "First device ID",
+    "nameRule": "Name pattern",
+    "sipAddr": "Platform SIP address",
+    "platformId": "Platform ID",
+    "domain": "SIP domain",
+    "password": "Password",
+    "transport": "Signaling",
+    "version": "Standard",
+    "versionHeader": "Version header",
+    "versionHeaderHint": "sent on REGISTER for 2022; configurable until verified against the standard",
+    "channelCount": "Channels",
+    "catalogPerPacket": "Catalog items per packet",
+    "heartbeat": "Keepalive (s)",
+    "expires": "Register expires (s)",
+    "algorithm": "Digest algorithm",
+    "algAuto": "Follow platform",
+    "charset": "XML charset",
+    "charsetMixed": "Declare GB2312, send UTF-8",
+    "localIp": "Local IP",
+    "localIpHint": "used in Via, Contact and SDP; empty = auto",
+    "videoFile": "Video file",
+    "videoFileHint": "empty = built-in test pattern; a file needs ffmpeg",
+    "positionByChannel": "Use channel ID in MobilePosition (default: device ID)",
+    "faults": "Faults",
+    "edit": "GB settings",
+    "platform": "Platform",
+    "local": "local",
+    "register": "Registration",
+    "expiresIn": "expires in {s}s",
+    "platformTime": "Platform time",
+    "channels": "Channels",
+    "dialogs": "Dialogs",
+    "play": "Live",
+    "hangup": "Hang up",
+    "packets": "{n} packets",
+    "sub": "MobilePosition subscription",
+    "subInfo": "every {i}s · {n} sent · expires in {s}s",
+    "noDialogs": "No live streams or subscriptions",
+    "notes": "Device log",
+    "recentSip": "Recent SIP messages",
+    "reg": {
+      "idle": "Not registered",
+      "registering": "Registering",
+      "authenticating": "Authenticating",
+      "registered": "Registered",
+      "failed": "Failed",
+      "expired": "Expired"
+    },
+    "st": {
+      "waiting-ack": "Waiting for ACK",
+      "connecting": "Connecting",
+      "accepting": "Waiting for platform",
+      "streaming": "Streaming",
+      "stopped": "Stopped",
+      "error": "Error",
+      "broken": "Interrupted",
+      "no-stream": "Not streaming"
+    },
+    "f": {
+      "wrong-password": "Wrong password",
+      "no-refresh": "No register refresh",
+      "no-keepalive": "No keepalive",
+      "catalog-drop": "Drop a catalog packet",
+      "no-stream": "Answer but no stream",
+      "stream-break": "Stop streaming",
+      "wrong-ssrc": "Wrong SSRC",
+      "reject-invite": "Reject INVITE (486)"
+    },
+    "wb": {
+      "title": "GB/T 28181 message",
+      "template": "Template",
+      "send": "Send",
+      "parse": "Parse",
+      "hint": "${'{deviceId}'}, ${'{platformId}'}, ${'{localIp}'}… are filled per device; ${'{branch}'}, ${'{tag}'}, ${'{callId}'} are new each time; line endings and Content-Length are fixed",
+      "startLine": "Start line",
+      "headers": "Headers",
+      "body": "Body",
+      "pasteHint": "Paste a SIP message and click Parse",
+      "needGb": "Select a GB/T 28181 device first",
+      "sent": "Sent from {n} device(s)"
     }
   }
 }

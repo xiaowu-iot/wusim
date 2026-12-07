@@ -4,6 +4,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Catalog, type Favorite, type Frame, type MessageDef, type Modes, type Parsed, type Values } from '../api'
 import FrameDiff from '../components/FrameDiff.vue'
+import GbWorkbench from '../components/GbWorkbench.vue'
 import FieldForm from '../components/FieldForm.vue'
 import PacketView from '../components/PacketView.vue'
 import { msgName, pt } from '../proto'
@@ -25,6 +26,11 @@ function modesOf(id: string): Modes {
 }
 const head = reactive({ version: '2019', phone: '', follow: true, serial: 1, autoSerial: true })
 const tab = ref<'build' | 'paste'>('build')
+// GB/T 28181 模式：SIP 是文本，不走 808 的表单和字节视图
+type GbTpl = { id: string; name: string; text: string }
+const gbTemplates = ref<GbTpl[]>([])
+const gbTpl = ref<GbTpl | null>(null)
+const gbPaste: GbTpl = { id: 'paste', name: '', text: '' }
 
 const built = ref<{ hex: string; frame: Frame } | null>(null)
 const buildError = ref('')
@@ -263,6 +269,7 @@ const right = computed<{ frame: Frame | null; wire: string; title: string }>(() 
 onMounted(() => {
   loadCatalog().catch((e) => (buildError.value = (e as Error).message))
   loadFavorites().catch(() => {})
+  api<GbTpl[]>('GET', '/gb/templates').then((l) => (gbTemplates.value = l)).catch(() => {})
 })
 </script>
 
@@ -287,20 +294,29 @@ onMounted(() => {
               v-for="m in filtered.filter((x) => x.group === g.key)"
               :key="m.id"
               class="msg"
-              :class="{ on: m.id === selected && tab === 'build', na: !m.buildable }"
+              :class="{ on: m.id === selected && tab === 'build' && !gbTpl, na: !m.buildable }"
               :title="m.buildable ? '' : t('wb.parseOnlyShort')"
-              @click="select(m.id)"
+              @click="gbTpl = null; select(m.id)"
             >
               <code>{{ m.id === 'custom' ? '····' : m.id }}</code>
               <span>{{ msgName(m.id, m.name) === m.name ? pt(m.i18n, m.name) : msgName(m.id, m.name) }}</span>
             </div>
           </template>
         </template>
+        <div class="proto">▾ GB/T 28181 <span class="ver">SIP</span></div>
+        <div v-for="g in gbTemplates" :key="g.id" class="msg" :class="{ on: gbTpl?.id === g.id }" @click="gbTpl = g">
+          <code>SIP</code><span>{{ g.name }}</span>
+        </div>
+        <div class="msg" :class="{ on: gbTpl?.id === 'paste' }" @click="gbTpl = gbPaste">
+          <code>SIP</code><span>{{ t('wb.tabPaste') }}</span>
+        </div>
       </div>
     </div>
 
+    <GbWorkbench v-if="gbTpl" :text="gbTpl.text" :name="gbTpl.name" />
+
     <!-- 表单 / 粘贴 -->
-    <div class="card">
+    <div class="card" v-if="!gbTpl">
       <div class="tabs">
         <button :class="{ on: tab === 'build' }" @click="tab = 'build'">{{ t('wb.tabBuild') }}</button>
         <button :class="{ on: tab === 'paste' }" @click="tab = 'paste'">{{ t('wb.tabPaste') }}</button>
@@ -376,7 +392,7 @@ onMounted(() => {
     </div>
 
     <!-- 报文区 -->
-    <PacketView :frame="right.frame" :wire="right.wire" :title="right.title">
+    <PacketView v-if="!gbTpl" :frame="right.frame" :wire="right.wire" :title="right.title">
       <template #actions>
         <div class="pkt-actions" v-if="tab === 'build'">
           <button class="btn primary" :disabled="!built || !!buildError" @click="sendForm">

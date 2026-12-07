@@ -42,7 +42,35 @@ onActivated(() => {
     statsTimer = window.setInterval(loadStats, 2000)
   }
 })
-const detail = ref<{ hex: string; frame: Frame | null } | null>(null)
+type SipNode = { name: string; value?: string; children?: SipNode[] }
+const detail = ref<{ hex: string; frame: Frame | null; text?: string; sip?: { tree?: SipNode } } | null>(null)
+// 国标报文：MANSCDP 字段树拍平成缩进的行
+const sipRows = computed(() => {
+  const out: { depth: number; name: string; value: string }[] = []
+  const walk = (n: SipNode, depth: number) => {
+    out.push({ depth, name: n.name, value: n.value ?? '' })
+    for (const c of n.children || []) walk(c, depth + 1)
+  }
+  if (detail.value?.sip?.tree) walk(detail.value.sip.tree, 0)
+  return out
+})
+async function copySip() {
+  try {
+    await navigator.clipboard.writeText(detail.value?.text || '')
+    toast(t('common.copied'))
+  } catch {
+    toast(t('wb.copyFailed'))
+  }
+}
+async function resendSip() {
+  if (!detail.value?.text || !sel.value) return
+  try {
+    const r = await api<{ devices: number }>('POST', '/gb/send', { phones: [sel.value.phone], text: detail.value.text })
+    toast(r.devices ? t('wb.sent', { n: 1 }) : t('wb.allOffline'))
+  } catch (err) {
+    toast((err as Error).message)
+  }
+}
 
 const ROW = 37
 const box = ref<HTMLElement | null>(null)
@@ -223,7 +251,26 @@ onMounted(async () => {
           <div v-if="!rows.length" class="empty">{{ t('log.empty') }}</div>
         </div>
       </div>
-      <div class="logdetail" v-if="sel">
+      <div class="logdetail card" v-if="sel && sel.protocol === 'gb28181'" style="display: flex; flex-direction: column; min-height: 0">
+        <div class="card-h">{{ (sel.dir === 'up' ? '↑ ' : '↓ ') + sel.phone + ' · ' + fmtTime(sel.time) }}</div>
+        <div class="pkt-actions" style="padding: 8px 12px">
+          <button class="btn sm" @click="copySip">{{ t('common.copy') }}</button>
+          <button class="btn sm" v-if="sel.dir === 'up'" @click="resendSip">{{ t('log.resend') }}</button>
+          <div class="r"><button class="btn sm" @click="sel = null">{{ t('common.close') }}</button></div>
+        </div>
+        <div style="overflow: auto; flex: 1; min-height: 0; padding: 0 12px 12px">
+          <pre class="sippre" style="max-height: none">{{ detail?.text || '' }}</pre>
+          <table class="t" v-if="detail?.sip?.tree" style="margin-top: 10px">
+            <tbody>
+              <tr v-for="(r, i) in sipRows" :key="i">
+                <td class="mono" :style="{ paddingLeft: 8 + r.depth * 16 + 'px' }">{{ r.name }}</td>
+                <td class="mono">{{ r.value }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="logdetail" v-else-if="sel">
         <PacketView :frame="detail?.frame || null" :wire="detail?.hex" :title="(sel.dir === 'up' ? '↑ ' : '↓ ') + sel.phone + ' · ' + fmtTime(sel.time)">
           <template #actions>
             <div class="pkt-actions">
