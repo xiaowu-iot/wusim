@@ -1,6 +1,6 @@
 [package]
 name = "wusim"
-version = "0.0.1"
+version = "0.1.0"
 description = "Wusim 车辆设备模拟器"
 authors = ["小物学长"]
 license = "Apache-2.0"
