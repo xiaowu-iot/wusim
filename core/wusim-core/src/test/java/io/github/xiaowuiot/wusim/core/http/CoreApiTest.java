@@ -139,6 +139,68 @@ class CoreApiTest {
         assertThat(r.body()).contains("12 位");
     }
 
+    /**
+     * M2：CSV 导入、按表单发给多台（变量、随机、自增各台各自代入）、换终端号发送、收藏、设置、统计、日志写盘
+     */
+    @Test
+    @Timeout(90)
+    void perDeviceSendFavoritesSettingsAndStats() throws Exception {
+        post("/api/connection", Map.of("host", "127.0.0.1", "port", platformPort, "reportInterval", 60));
+        JsonNode imp = post("/api/devices/import", Map.of("csv", "终端号,车牌,版本\n13900000001,粤C0001,2019\n13900000002,粤C0002,2013\n13900000001,重复,2019\n"));
+        assertThat(imp.path("imported").asInt()).isEqualTo(2);
+        assertThat(imp.path("skipped").toString()).contains("13900000001");
+        post("/api/devices/online", Map.of("phones", List.of(), "perSecond", 20));
+        waitFor(() -> get("/api/devices").path("stats").path("online").asInt() == 2);
+
+        Map<String, Object> req = Map.of("id", "0x0200", "follow", true, "phones", List.of("13900000001", "13900000002"),
+                "head", Map.of("version", "2013"),
+                "values", Map.of("lat", "${lat}", "lng", "${lng}", "speed", 0, "direction", 0, "status", 3, "alarm", 0,
+                        "time", "${now}", "extras", List.of(Map.of("id", "0x01", "value", 0))),
+                "modes", Map.of("speed", Map.of("mode", "random", "min", 80, "max", 90, "scale", 1),
+                        "extras.0.value", Map.of("mode", "inc", "start", 100, "step", 10)));
+        int before = locations.size();
+        JsonNode r1 = post("/api/wb/sendForm", req);
+        assertThat(r1.path("devices").asInt()).isEqualTo(2);
+        post("/api/wb/sendForm", req);
+        waitFor(() -> locations.stream().filter(l -> l.getSpeed() >= 80 && l.getSpeed() <= 90).count() >= 4);
+        // 自增：每台设备各自 100、110
+        List<Double> miles = locations.subList(before, locations.size()).stream()
+                .filter(l -> l.getSpeed() >= 80).map(Location::getMileageKm).toList();
+        assertThat(miles).containsExactlyInAnyOrder(100.0, 110.0, 100.0, 110.0);
+        assertThat(received).contains("13900000002 0x0200");
+
+        // 换成每台设备自己的终端号后发送
+        JsonNode built = post("/api/wb/build", Map.of("id", "0x0002", "head", Map.of("version", "2013", "phone", "13700000000")));
+        JsonNode rt = post("/api/wb/send", Map.of("phones", List.of("13900000002"), "hex", built.path("hex").asText(), "mode", "retarget"));
+        assertThat(rt.path("devices").asInt()).isEqualTo(1);
+
+        // 收藏
+        JsonNode fav = post("/api/favorites/add", Map.of("name", "超速", "msg", "0x0200", "head", Map.of("version", "2013"),
+                "values", Map.of("speed", 120), "modes", Map.of()));
+        assertThat(get("/api/favorites").toString()).contains("超速");
+        post("/api/favorites/delete", Map.of("id", fav.path("id").asText()));
+        assertThat(get("/api/favorites").size()).isZero();
+
+        // 设置：时区、日志保留；不认识的时区 400
+        JsonNode s = post("/api/settings", Map.of("timeZone", "Asia/Ho_Chi_Minh", "logRetentionDays", 3));
+        assertThat(s.path("timeZone").asText()).isEqualTo("Asia/Ho_Chi_Minh");
+        assertThat(raw("POST", "/api/settings", Map.of("timeZone", "Mars/Base")).statusCode()).isEqualTo(400);
+        assertThat(Files.readString(dir.resolve("data").resolve("settings.json"))).contains("Ho_Chi_Minh");
+
+        // 统计：各消息条数、平台应答耗时
+        waitFor(() -> get("/api/logs/stats").path("platformLatency").path("count").asInt() > 0);
+        JsonNode st = get("/api/logs/stats");
+        assertThat(st.path("messages").toString()).contains("0x0200", "0x8001");
+        // 收发日志按天写盘
+        waitFor(() -> {
+            try (var files = Files.list(dir.resolve("data").resolve("logs"))) {
+                return files.anyMatch(f -> f.getFileName().toString().startsWith("traffic-"));
+            } catch (Exception e) {
+                return false;
+            }
+        });
+    }
+
     private JsonNode get(String path) {
         try {
             HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(base + path)).header("X-Wusim-Token", token).build(),

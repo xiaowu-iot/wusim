@@ -120,6 +120,14 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
                 fleet.terminal(phone).ifPresent(t -> {
                     v.put("imei", t.profile().imei());
                     v.put("terminalId", t.profile().terminalId());
+                    MotionSnapshot s = t.motionSnapshot();
+                    if (s != null) {
+                        v.put("lat", String.format(java.util.Locale.ROOT, "%.6f", s.position().lat()));
+                        v.put("lng", String.format(java.util.Locale.ROOT, "%.6f", s.position().lng()));
+                        v.put("speed", String.format(java.util.Locale.ROOT, "%.1f", s.speedKmh()));
+                        v.put("direction", String.valueOf(s.heading()));
+                        v.put("mileage", String.format(java.util.Locale.ROOT, "%.1f", s.mileageKm()));
+                    }
                 });
             }
         }
@@ -237,6 +245,65 @@ public final class DeviceService implements Traffic.Sink, AutoCloseable {
             }
             pushDevices(List.of(phone));
             return view(d);
+        }
+    }
+
+    /**
+     * CSV 导入：列是 终端号,车牌,协议版本,平台地址,端口（后两列可省，用默认连接），第一行是表头时跳过。
+     * 已经有的终端号跳过，全部校验通过才一起加进去
+     */
+    public Map<String, Object> importCsv(String csv) {
+        synchronized (lock) {
+            List<DeviceStore.Device> add = new ArrayList<>();
+            List<String> skipped = new ArrayList<>();
+            Set<String> seen = new LinkedHashSet<>();
+            String[] lines = csv.replace("﻿", "").split("\\r?\\n");
+            for (int i = 0; i < lines.length; i++) {
+                String line = lines[i].trim();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                String[] c = line.split("\\s*[,，\\t;]\\s*");
+                for (int k = 0; k < c.length; k++) {
+                    c[k] = c[k].replaceAll("^\"|\"$", "").trim();
+                }
+                if (i == 0 && !c[0].matches("\\d+")) {
+                    continue;
+                }
+                if (c.length < 2) {
+                    throw new IllegalArgumentException("第 " + (i + 1) + " 行至少要有终端号和车牌");
+                }
+                if (devices.containsKey(c[0]) || !seen.add(c[0])) {
+                    skipped.add(c[0]);
+                    continue;
+                }
+                com.fasterxml.jackson.databind.node.ObjectNode n = io.github.xiaowuiot.wusim.core.Core.JSON.createObjectNode();
+                n.put("phone", c[0]);
+                n.put("plate", c[1]);
+                if (c.length > 2 && !c[2].isEmpty()) {
+                    n.put("version", c[2]);
+                }
+                if (c.length > 3 && !c[3].isEmpty()) {
+                    n.put("host", c[3]);
+                }
+                if (c.length > 4 && !c[4].isEmpty()) {
+                    try {
+                        n.put("port", Integer.parseInt(c[4]));
+                    } catch (NumberFormatException e) {
+                        throw new IllegalArgumentException("第 " + (i + 1) + " 行端口不是数字：" + c[4]);
+                    }
+                }
+                try {
+                    add.add(fromRequest(n, null));
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException("第 " + (i + 1) + " 行：" + e.getMessage());
+                }
+            }
+            checkCapacity(add.size());
+            add.forEach(this::add);
+            store.save(snapshot());
+            pushDevices(add.stream().map(d -> d.phone).toList());
+            return Map.of("imported", add.size(), "skipped", skipped);
         }
     }
 

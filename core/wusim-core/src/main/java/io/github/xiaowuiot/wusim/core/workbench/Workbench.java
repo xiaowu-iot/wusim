@@ -68,33 +68,85 @@ public final class Workbench {
      * serial 空表示自动递增
      */
     public Map<String, Object> build(JsonNode req) {
-        String id = req.path("id").asText();
-        JsonNode h = req.path("head");
         String device = req.path("device").asText("");
-        String phone = h.path("phone").asText("").trim();
+        String phone = req.path("head").path("phone").asText("").trim();
         if (phone.isEmpty()) {
             phone = device.isEmpty() ? "13800000001" : device;
         }
-        int sn = h.path("serial").isNumber() || h.path("serial").asText("").matches("\\d+")
-                ? h.path("serial").asInt() : serial.getAndUpdate(x -> x >= 0xFFFF ? 1 : x + 1);
-        Map<String, Object> values = Core.JSON.convertValue(req.path("values"), new TypeReference<>() {
-        });
-        Map<String, String> vars = devices.variables(device.isEmpty() ? phone : device);
-        vars.putIfAbsent("phone", phone);
-        @SuppressWarnings("unchecked")
-        Map<String, Object> resolved = values == null ? Map.of() : (Map<String, Object>) substitute(values, vars);
-        byte[] wire;
-        try {
-            wire = Jt808Forms.build(id, new Jt808Forms.Head(h.path("version").asText("2019"), phone, sn), new Values(resolved), zone);
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException(e.getMessage());
-        }
+        int sn = serialOf(req.path("head"));
+        byte[] wire = buildOne(req, device.isEmpty() ? phone : device, phone, sn, false);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("hex", SPACED.formatHex(wire));
         m.put("length", wire.length);
         m.put("serial", sn);
         m.put("frame", inspector.inspect(wire).get(0));
         return m;
+    }
+
+    /**
+     * 按表单发给多台设备，每台各自生成：{id, head: {version, phone, serial}, follow, values, modes, phones}
+     * <ul>
+     *   <li>follow=true 时消息头里的终端号用每台设备自己的，否则都用 head.phone；</li>
+     *   <li>值里的 ${phone}、${authCode}、${lat} 等按每台设备替换；</li>
+     *   <li>modes 里是随机、自增的字段（键是字段路径，如 speed、extras.0.value），每台设备、每次发送各取一次。</li>
+     * </ul>
+     */
+    public Map<String, Object> sendForm(JsonNode req) {
+        List<String> phones = new ArrayList<>();
+        req.path("phones").forEach(p -> phones.add(p.asText()));
+        if (phones.isEmpty()) {
+            throw new IllegalArgumentException("先选要发送的设备");
+        }
+        boolean follow = req.path("follow").asBoolean(true);
+        int sn = serialOf(req.path("head"));
+        List<String> offline = new ArrayList<>();
+        String last = null;
+        for (String p : phones) {
+            String headPhone = follow ? p : req.path("head").path("phone").asText(p).trim();
+            byte[] wire = buildOne(req, p, headPhone, sn, true);
+            last = SPACED.formatHex(wire);
+            if (!devices.sendWire(List.of(p), wire).getOrDefault(p, false)) {
+                offline.add(p);
+            }
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("frames", 1);
+        m.put("devices", phones.size() - offline.size());
+        m.put("offline", offline);
+        m.put("hex", last);
+        return m;
+    }
+
+    private int serialOf(JsonNode h) {
+        return h.path("serial").isNumber() || h.path("serial").asText("").matches("\\d+")
+                ? h.path("serial").asInt() : serial.getAndUpdate(x -> x >= 0xFFFF ? 1 : x + 1);
+    }
+
+    /**
+     * @param device  变量取哪台设备的
+     * @param forSend 自增字段只在真正发送时往前走
+     */
+    private byte[] buildOne(JsonNode req, String device, String phone, int sn, boolean forSend) {
+        String id = req.path("id").asText();
+        Map<String, Object> values = Core.JSON.convertValue(req.path("values"), new TypeReference<>() {
+        });
+        Map<String, Object> v = values == null ? new LinkedHashMap<>() : values;
+        JsonNode modes = req.path("modes");
+        if (modes.isObject()) {
+            modes.fields().forEachRemaining(e -> ValueModes.apply(v, e.getKey(), e.getValue(), id + "/" + device, forSend));
+        }
+        Map<String, String> vars = devices.variables(device);
+        vars.putIfAbsent("phone", phone);
+        vars.put("seq", String.valueOf(sn));
+        vars.put("now", java.time.LocalDateTime.now(zone).withNano(0).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> resolved = (Map<String, Object>) substitute(v, vars);
+        try {
+            return Jt808Forms.build(id, new Jt808Forms.Head(req.path("head").path("version").asText("2019"), phone, sn),
+                    new Values(resolved), zone);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException(e.getMessage());
+        }
     }
 
     /**
@@ -142,13 +194,21 @@ public final class Workbench {
         if (frames.isEmpty()) {
             throw new IllegalArgumentException("没有可发送的报文");
         }
-        boolean fix = "fix".equals(req.path("mode").asText("raw"));
+        String mode = req.path("mode").asText("raw");
         Map<String, Integer> sent = new LinkedHashMap<>();
         for (String p : phones) {
             sent.put(p, 0);
         }
         for (byte[] f : frames) {
-            byte[] out = fix ? Jt808Forms.fix(f) : f;
+            if ("retarget".equals(mode)) {
+                // 每台设备换成自己的终端号和一个新流水号
+                for (String p : phones) {
+                    byte[] out = Jt808Forms.retarget(f, p, serial.getAndUpdate(x -> x >= 0xFFFF ? 1 : x + 1));
+                    devices.sendWire(List.of(p), out).forEach((x, ok) -> sent.merge(x, ok ? 1 : 0, Integer::sum));
+                }
+                continue;
+            }
+            byte[] out = "fix".equals(mode) ? Jt808Forms.fix(f) : f;
             devices.sendWire(phones, out).forEach((p, ok) -> sent.merge(p, ok ? 1 : 0, Integer::sum));
         }
         List<String> failed = sent.entrySet().stream().filter(e -> e.getValue() == 0).map(Map.Entry::getKey).toList();

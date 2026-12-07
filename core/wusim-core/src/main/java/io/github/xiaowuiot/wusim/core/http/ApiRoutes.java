@@ -90,6 +90,7 @@ final class ApiRoutes {
             case "GET /api/logs/detail" -> Result.ok(logDetail(Long.parseLong(param(params, "id", "0"))));
             case "POST /api/logs/clear" -> {
                 server.traffic().clear();
+                server.trafficStats().clear();
                 yield Result.ok(Map.of("ok", true));
             }
             case "GET /api/wb/catalog" -> Result.ok(server.workbench().catalog());
@@ -97,6 +98,14 @@ final class ApiRoutes {
             case "POST /api/wb/build" -> Result.ok(server.workbench().build(Core.JSON.readTree(body)));
             case "POST /api/wb/parse" -> Result.ok(server.workbench().parse(Core.JSON.readTree(body)));
             case "POST /api/wb/send" -> Result.ok(server.workbench().send(Core.JSON.readTree(body)));
+            case "POST /api/wb/sendForm" -> Result.ok(server.workbench().sendForm(Core.JSON.readTree(body)));
+            case "GET /api/settings" -> Result.ok(server.prefs().settings());
+            case "POST /api/settings" -> Result.ok(server.prefs().update(Core.JSON.readTree(body)));
+            case "GET /api/favorites" -> Result.ok(server.prefs().favorites());
+            case "POST /api/favorites/add" -> Result.ok(server.prefs().addFavorite(Core.JSON.readTree(body)));
+            case "POST /api/favorites/delete" -> Result.ok(server.prefs().deleteFavorite(Core.JSON.readTree(body).path("id").asText()));
+            case "POST /api/devices/import" -> Result.ok(server.devices().importCsv(Core.JSON.readTree(body).path("csv").asText("")));
+            case "GET /api/logs/stats" -> Result.ok(server.trafficStats().view());
             default -> Result.error(404, "没有这个接口：" + key);
         };
     }

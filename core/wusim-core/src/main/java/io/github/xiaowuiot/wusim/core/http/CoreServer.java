@@ -4,7 +4,10 @@ import io.github.xiaowuiot.wusim.core.Core;
 import io.github.xiaowuiot.wusim.core.CoreOptions;
 import io.github.xiaowuiot.wusim.core.device.DeviceService;
 import io.github.xiaowuiot.wusim.core.device.DeviceStore;
+import io.github.xiaowuiot.wusim.core.Prefs;
 import io.github.xiaowuiot.wusim.core.traffic.Traffic;
+import io.github.xiaowuiot.wusim.core.traffic.TrafficFile;
+import io.github.xiaowuiot.wusim.core.traffic.TrafficStats;
 import io.github.xiaowuiot.wusim.core.update.UpdateService;
 import io.github.xiaowuiot.wusim.core.workbench.Workbench;
 import io.github.xiaowuiot.wusim.engine.Fleet;
@@ -42,6 +45,9 @@ public final class CoreServer {
     private final Traffic traffic;
     private final DeviceService devices;
     private final Workbench workbench;
+    private final Prefs prefs;
+    private final TrafficStats trafficStats = new TrafficStats();
+    private final TrafficFile trafficFile;
     private volatile boolean everConnected;
     private EventLoopGroup group;
     private int port;
@@ -53,6 +59,14 @@ public final class CoreServer {
         this.devices = new DeviceService(new DeviceStore(opt.dataDir), new Fleet(opt.dataDir.resolve("sim"), traffic), this::broadcast);
         traffic.addSink(devices);
         this.workbench = new Workbench(devices);
+        traffic.addSink(trafficStats);
+        this.trafficFile = new TrafficFile(opt.dataDir.resolve("logs"));
+        traffic.addSink(trafficFile);
+        this.prefs = new Prefs(opt.dataDir);
+        prefs.onChange(s -> {
+            workbench.zone(s.zone());
+            trafficFile.configure(s.logToDisk, s.logRetentionDays);
+        });
         this.api = new ApiRoutes(opt, this, updates);
     }
 
@@ -91,6 +105,14 @@ public final class CoreServer {
         return devices;
     }
 
+    public Prefs prefs() {
+        return prefs;
+    }
+
+    public TrafficStats trafficStats() {
+        return trafficStats;
+    }
+
     public Workbench workbench() {
         return workbench;
     }
@@ -98,6 +120,7 @@ public final class CoreServer {
     /** 退出前：停掉所有模拟终端（鉴权码、车辆状态落盘） */
     public void stopSimulation() {
         traffic.close();
+        trafficFile.close();
         devices.close();
     }
 

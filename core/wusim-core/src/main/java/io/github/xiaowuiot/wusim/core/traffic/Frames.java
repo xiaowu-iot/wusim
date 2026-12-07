@@ -44,7 +44,18 @@ final class Frames {
         try {
             switch (msgId) {
                 case 0x0200 -> location(u, body, end, m);
-                case 0x0201, 0x0500 -> location(u, body + 2, end, m);
+                case 0x0201, 0x0500 -> {
+                    if (end - body >= 2) {
+                        m.put("replySerial", u16(u, body));
+                    }
+                    location(u, body + 2, end, m);
+                }
+                case 0x0104, 0x0302, 0x0700, 0x0805 -> {
+                    // 应答类消息：开头 2 字节是应答流水号（算终端应答耗时用）
+                    if (end - body >= 2) {
+                        m.put("replySerial", u16(u, body));
+                    }
+                }
                 case 0x0001, 0x8001 -> {
                     if (end - body >= 5) {
                         m.put("replySerial", u16(u, body));
