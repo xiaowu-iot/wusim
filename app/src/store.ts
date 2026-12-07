@@ -1,11 +1,11 @@
 // 全局状态：设备、当前设备、收发日志、统计。WebSocket 推送都在这里合并
 import { reactive } from 'vue'
-import { api, connectWs, type Device, type FleetStats, type LogEntry, type Connection, type Push } from './api'
+import { api, connectWs, initialPage, type Device, type FleetStats, type LogEntry, type Connection, type Push } from './api'
 
 const MAX_LOGS = 5000
 
 export const store = reactive({
-  page: (localStorage.getItem('wusim-page') as string) || 'wb',
+  page: initialPage || (localStorage.getItem('wusim-page') as string) || 'wb',
   devices: [] as Device[],
   byPhone: {} as Record<string, Device>,
   connection: null as Connection | null,

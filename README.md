@@ -1,65 +1,153 @@
-简体中文 | [English](README.en.md)
+<p align="center">
+  <img src="docs/logo.svg" width="96" alt="Wusim">
+</p>
 
-# Wusim 车辆设备模拟器
+<h1 align="center">Wusim</h1>
 
-开源、跨平台的车辆设备模拟器：不用真机，用真实协议连平台，调试、测试、压测都在一个窗口里。
+<p align="center">
+  开源、跨平台的车辆设备模拟器：不用真机，用真实协议连平台，调试、测试、压测都在一个窗口里。
+</p>
 
-官网：<https://wusim.xiaowuiot.com>　使用文档：<https://wusim.xiaowuiot.com/guide.html>
+<p align="center">
+  <a href="https://github.com/xiaowu-iot/wusim/actions/workflows/ci.yml"><img src="https://github.com/xiaowu-iot/wusim/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/xiaowu-iot/wusim/releases/latest"><img src="https://img.shields.io/github/v/release/xiaowu-iot/wusim?color=0B6E57" alt="Release"></a>
+  <a href="https://github.com/xiaowu-iot/wusim/releases"><img src="https://img.shields.io/github/downloads/xiaowu-iot/wusim/total?color=0B6E57" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0B6E57" alt="Platform">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/xiaowu-iot/wusim?color=0B6E57" alt="License"></a>
+</p>
 
-> **开发中**，首个版本还没有发布。可以 Watch 本仓库，发布时会收到通知。
+<p align="center">
+  <a href="https://wusim.xiaowuiot.com">官网</a> ·
+  <a href="https://wusim.xiaowuiot.com/guide.html">使用文档</a> ·
+  <a href="https://github.com/xiaowu-iot/wusim/releases/latest">下载</a> ·
+  <a href="https://github.com/xiaowu-iot/wusim/issues">问题反馈</a>
+  <br>
+  简体中文 | <a href="README.en.md">English</a>
+</p>
 
-## 打算做成什么样
+<p align="center">
+  <img src="docs/images/workbench.png" alt="报文工作台" width="900">
+</p>
 
-- **选消息就出报文**：选一个协议、一种消息，自动生成表单和默认报文；改任何参数，消息头、转义、校验码实时重算。
-- **粘贴报文就能解析**：粘贴十六进制，自动识别协议，拆成带字节位置的字段树，校验错、长度不对直接标出来，能回填表单改完再发。
-- **多设备与批量**：单台调试，也能按规则一次生成上千台，终端号、车牌自动递增，错开上线。
-- **轨迹与场景**：沿真实道路行驶、超速、疲劳、紧急报警、断网盲区补传、心跳、断线重连。
-- **平台指令自动应答**：参数、拍照、文本、音视频、附件上传像真终端一样应答，也能故意不回、延迟、回失败。
-- **收发日志**：每条报文可查、可筛选、可重发、可导出。
+## 简介
 
-## 协议
+对接车载终端的平台（车辆监控、物流、环卫、渣土、两客一危……）开发和测试时，总绕不开「设备从哪来」：真机少、搬不动、场景难复现；手搓报文要算消息头、转义、校验；压测要几千台同时在线。
 
-| 协议 | 版本 / 说明 |
+Wusim 把这些装进一个桌面程序：选一条消息就出报文，粘贴一段报文就能解析；一台一台调试，也能一次上线上千台，让它们沿真实道路行驶、按场景报警、像真终端一样应答平台的指令。
+
+## 功能特性
+
+- **报文工作台**：JT/T 808（2011 / 2013 / 2019）终端侧消息都有表单，改参数实时重算消息头、长度、转义、校验；报警和状态位用位开关网格，位置附加信息是可增删的列表；十六进制按字段着色，字节和字段双向高亮。
+- **取值方式**：任一字段可设成固定、变量（`${phone}`、`${authCode}`、设备当前位置……）、随机范围、自增；发给多台设备时每台各自代入。
+- **粘贴解析**：自动切帧、出字段树、问题标红（校验错、长度不对、转义不完整）；原样发送 / 修正后发送 / 换成目标设备发送；回填表单再改；两帧逐字节对比。
+- **设备和批量**：按规则批量生成（终端号、车牌递增，协议版本混合，每秒上线数），CSV 导入导出；连接 → 注册 → 鉴权 → 在线每一步和失败原因一目了然；鉴权码自动保存。
+- **场景**：沿深圳真实道路行驶；主动安全报警和附件上传；盲区补传、超速、疲劳驾驶、紧急报警、鉴权失败、定位漂移、坏帧等 10 种故障场景，节奏可压缩；定时任务按间隔发收藏的报文。
+- **自动应答**：平台下发的参数设置、查询、拍照、升级、1078 音视频、附件上传默认像真终端一样应答，也能逐条改成回失败、不回、延迟、自定义报文、断开连接，专测平台的异常处理。
+- **日志和统计**：实时收发表（只画可见行，几千条不卡）、筛选、导出；各消息计数、平台和终端的应答耗时；按天写盘。
+- **GB/T 32960**：新能源车登入、实时数据（整车、电机、位置、单体电压极值、报警）、SOC 随行驶和充电变化。
+- **好用的桌面软件**：安装版和免安装版、软件内自动更新（签名校验、失败自动回滚）、简体中文 / English、浅色 / 深色；没有 WebView2 时自动改用浏览器打开。
+
+## 截图
+
+| 设备 | 收发日志 |
 |---|---|
-| JT/T 808 | 2011 / 2013 / 2019 |
-| 主动安全 | 苏标、粤标等地方标准，含报警附件上传 |
-| JT/T 1078 | 音视频信令和 H.264 推流 |
-| GB/T 19056 | 行驶记录仪（经 808 透传） |
-| GB/T 32960 | 新能源车 |
-| HJ 1239 | 重型柴油车远程排放监控 |
-| JT/T 809 | 规划中（下级平台模拟） |
+| <img src="docs/images/devices.png" alt="设备"> | <img src="docs/images/logs.png" alt="收发日志"> |
+| **场景** | **报文工作台** |
+| <img src="docs/images/scenarios.png" alt="场景"> | <img src="docs/images/workbench.png" alt="报文工作台"> |
 
-编解码基于开源协议库 [iot-protocols](https://github.com/xiaowu-iot/iot-protocols)。
+## 下载安装
 
-## 下载
+在 [Releases](https://github.com/xiaowu-iot/wusim/releases/latest) 下载对应系统的文件：
 
-发布后在 [Releases](https://github.com/xiaowu-iot/wusim/releases) 下载：
+| 系统 | 推荐 | 免安装 |
+|---|---|---|
+| Windows 10 / 11（x64） | `Wusim-版本-windows-x86_64-setup.exe` | `Wusim-版本-windows-x86_64-portable.zip` |
+| Linux（x86_64） | `Wusim-版本-linux-amd64.deb` | `Wusim-版本-linux-x86_64.AppImage` |
 
-- Windows：安装版、免安装版（zip，解压即用）
-- Linux：AppImage（免安装）、deb
-- macOS：规划中
+- 安装版按当前用户安装，不需要管理员权限；免安装版解压即用，数据放在程序旁边，适合锁了权限的电脑和 U 盘。
+- 程序暂未做代码签名，Windows 第一次运行如果提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。
+- macOS、Linux ARM64 在规划中。
 
-软件内自动检查更新，界面支持简体中文和英文。
+## 快速开始
 
-## 从源码运行
+1. 打开 Wusim，进「设备」页，点「修改」把连接配置改成你的平台地址和端口。
+   手边没有平台可以先用自带的：`wusim-core platform --port 7808`（终端注册即通过）。
+2. 点「批量生成」，填数量和起始终端号，勾「建好后马上上线」。
+3. 设备变绿就在线了：去「报文工作台」选 0x0200 发一条，在「日志」里看平台的应答；或者去「场景」给几台车开超速、补传。
 
-需要 JDK 21、Maven、Node.js 22。协议库 [iot-protocols](https://github.com/xiaowu-iot/iot-protocols) 先 `mvn install` 到本地。
+详细用法见 [使用文档](https://wusim.xiaowuiot.com/guide.html)。
+
+## 支持的协议
+
+| 协议 | 说明 | 状态 |
+|---|---|---|
+| JT/T 808 | 2011 / 2013 / 2019，终端侧消息生成、解析、自动应答 | ✅ |
+| 主动安全（苏标） | ADAS / DSM 报警（0x64 / 0x65），0x9208 附件上传 | ✅ |
+| JT/T 1078 | 音视频信令、实时和回放推流（H.264） | ✅ |
+| GB/T 32960 | 新能源车登入、实时数据、心跳 | ✅ |
+| GB/T 19056 | 行驶记录仪（经 808 透传） | v0.2 |
+| HJ 1239 | 重型柴油车远程排放监控 | v0.2 |
+| JT/T 809 | 下级平台模拟 | v0.3 |
+
+编解码基于开源协议库 [iot-protocols](https://github.com/xiaowu-iot/iot-protocols)，和平台端用的是同一份实现。
+
+## 从源码构建
+
+需要 JDK 21、Maven 3.9+、Node.js 22；编译桌面外壳还需要 Rust 和 [Tauri 2 的系统依赖](https://v2.tauri.app/start/prerequisites/)。
 
 ```bash
-cd core && mvn package                 # 内核：core/wusim-core/target/wusim-core.jar
-cd ../app && npm ci && npm run build   # 界面：app/dist
+# 协议库先装到本地
+git clone https://github.com/xiaowu-iot/iot-protocols.git
+mvn -f iot-protocols/pom.xml install -DskipTests
 
-# 起一个简易 808 平台（终端注册即通过），再起内核，用浏览器打开界面
-java -jar core/wusim-core/target/wusim-core.jar platform --port 7808
+# 内核（含全部测试）和界面
+cd core && mvn package                  # core/wusim-core/target/wusim-core.jar
+cd ../app && npm ci && npm run build    # app/dist
+
+# 浏览器模式运行（不需要 Rust）
 java -jar core/wusim-core/target/wusim-core.jar --web-dir app/dist --open-browser
+
+# 打完整的安装包和免安装版（和 CI 一样）
+bash build/package.sh core
+cd app && npx tauri build
 ```
 
-命令行批量模拟（不用界面）：`java -jar wusim-core.jar sim --help`，见 [core/wusim-engine](core/wusim-engine/README.md)。
+命令行批量模拟（不开界面，适合压测和 CI）：`java -jar wusim-core.jar sim --help`，见 [core/wusim-engine](core/wusim-engine/README.md)。
+
+### 项目结构
+
+```
+wusim/
+├── app/                 桌面端：Vue 3 + TypeScript 界面，src-tauri/ 是 Tauri 2 外壳（Rust）
+├── core/                Java 21 内核（Maven 多模块）
+│   ├── wusim-engine/    模拟引擎：808 终端状态机、沿路行驶、故障场景、主动安全、1078、32960
+│   ├── wusim-schema/    消息表单描述，表单值和报文互转
+│   └── wusim-core/      本地 HTTP / WebSocket 接口、设备管理、日志、应答规则、自动更新、命令行入口
+├── build/               打包、版本号、冒烟脚本
+├── docs/                官网和使用文档（GitHub Pages）
+└── .github/workflows/   CI 和发布
+```
+
+架构：Tauri 外壳拉起 Java 内核（精简 JRE，内核只监听 127.0.0.1 的随机端口并要求令牌），窗口直接加载内核提供的界面；内核依赖协议库做编解码，模拟设备都是客户端，不监听外网端口。
+
+## 路线图
+
+- [x] v0.1：报文工作台、设备和批量、场景和定时任务、自动应答、日志统计、32960、安装版 / 免安装版和自动更新
+- [ ] v0.2：GB/T 19056、HJ 1239；地图上画轨迹、导入 GPX / KML；场景时间线；1078 推本地视频；macOS 和 Linux ARM64
+- [ ] v0.3：JT/T 809 下级平台模拟；「模拟平台」模式（给终端厂商测设备）；命令行读工程文件跑场景
+
+## 参与贡献
+
+欢迎提 [Issue](https://github.com/xiaowu-iot/wusim/issues) 反馈问题和需求，也欢迎 PR，提交前请看 [CONTRIBUTING.md](CONTRIBUTING.md)。补充协议字段的英文名、增加新语言同样是很有价值的贡献。
+
+## 致谢
+
+[iot-protocols](https://github.com/xiaowu-iot/iot-protocols) · [Tauri](https://tauri.app) · [Vue](https://vuejs.org) · [vue-i18n](https://vue-i18n.intlify.dev) · [Netty](https://netty.io) · [Jackson](https://github.com/FasterXML/jackson)
 
 ## 许可证
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE) © 小物学长
 
 ---
 
-小物学长出品
+<p align="center">小物学长出品</p>
