@@ -12,6 +12,7 @@ import io.github.xiaowuiot.wusim.core.update.UpdateService;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -118,8 +119,45 @@ final class ApiRoutes {
             case "POST /api/devices/faults" -> Result.ok(server.devices().setFaults(Core.JSON.readTree(body)));
             case "GET /api/scenarios" -> Result.ok(java.util.Arrays.stream(io.github.xiaowuiot.wusim.engine.fault.Fault.values())
                     .map(f -> Map.of("id", f.cliName(), "name", f.label())).toList());
+            case "GET /api/gb/templates" -> Result.ok(io.github.xiaowuiot.wusim.core.gb.SipText.templates());
+            case "POST /api/gb/parse" -> Result.ok(io.github.xiaowuiot.wusim.core.gb.SipText.parse(
+                    io.github.xiaowuiot.wusim.core.gb.SipText.normalize(Core.JSON.readTree(body).path("text").asText(""))));
+            case "POST /api/gb/send" -> Result.ok(gbSend(Core.JSON.readTree(body)));
+            case "POST /api/gb/hangup" -> {
+                var n = Core.JSON.readTree(body);
+                yield Result.ok(server.devices().hangup(n.path("phone").asText(), n.path("callId").asText()));
+            }
             default -> Result.error(404, "没有这个接口：" + key);
         };
+    }
+
+    /** 报文工作台发 SIP：按每台设备替换变量，换行和 Content-Length 自动修正 */
+    private Map<String, Object> gbSend(com.fasterxml.jackson.databind.JsonNode req) {
+        List<String> phones = new ArrayList<>();
+        req.path("phones").forEach(p -> phones.add(p.asText()));
+        if (phones.isEmpty()) {
+            throw new IllegalArgumentException("先选要发送的设备");
+        }
+        String text = req.path("text").asText("");
+        if (text.isBlank()) {
+            throw new IllegalArgumentException("没有可发送的报文");
+        }
+        List<String> offline = new ArrayList<>();
+        for (String p : phones) {
+            Map<String, String> vars = new LinkedHashMap<>(server.devices().variables(p));
+            vars.put("branch", io.github.xiaowuiot.protocol.gb28181.sip.SipIds.branch());
+            vars.put("tag", io.github.xiaowuiot.protocol.gb28181.sip.SipIds.tag());
+            vars.put("callId", io.github.xiaowuiot.protocol.gb28181.sip.SipIds.callId(vars.getOrDefault("localIp", "127.0.0.1")));
+            String filled = io.github.xiaowuiot.wusim.core.gb.SipText.fill(text, vars);
+            byte[] wire = io.github.xiaowuiot.wusim.core.gb.SipText.normalize(filled);
+            if (!server.devices().sendWire(List.of(p), wire).getOrDefault(p, false)) {
+                offline.add(p);
+            }
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("devices", phones.size() - offline.size());
+        m.put("offline", offline);
+        return m;
     }
 
     private Map<String, Object> health() {
@@ -240,6 +278,15 @@ final class ApiRoutes {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("entry", e);
         m.put("hex", e.hex());
+        if ("gb28181".equals(e.protocol)) {
+            m.put("text", io.github.xiaowuiot.wusim.core.gb.SipText.text(e.wire()));
+            try {
+                m.put("sip", io.github.xiaowuiot.wusim.core.gb.SipText.parse(e.wire()));
+            } catch (IllegalArgumentException ex) {
+                m.put("sipError", ex.getMessage());
+            }
+            return m;
+        }
         List<Frame> frames = inspector(e.protocol).inspect(e.wire());
         m.put("frame", frames.isEmpty() ? null : frames.get(0));
         return m;

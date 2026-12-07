@@ -50,6 +50,44 @@ public final class DeviceStore {
         public List<String> faults = new ArrayList<>();
         /** 故障场景节奏：1 默认，0.1 压缩到十分之一（演示用） */
         public double faultScale = 1;
+        /** GB/T 28181 设备的参数（protocol = gb28181 时才有；phone 存设备编码，plate 存设备名称） */
+        public Gb gb;
+    }
+
+    /** 国标设备参数 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class Gb {
+        public String platformId = "34020000002000000001";
+        public String domain = "3402000000";
+        public String password = "12345678";
+        /** UDP 或 TCP */
+        public String transport = "UDP";
+        public int expires = 3600;
+        public int heartbeatTimeouts = 3;
+        /** auto（跟随平台）/ MD5 / SHA-256 */
+        public String algorithm = "auto";
+        /** 2016 / 2022 */
+        public String gbVersion = "2016";
+        public String versionHeader = "X-GB-Ver";
+        public String versionValue = "3.0";
+        public int catalogPerPacket = 1;
+        /** GB2312 / UTF-8 / GB2312-UTF8 */
+        public String charset = "GB2312";
+        public String localIp = "";
+        public String videoFile = "";
+        public boolean positionByChannel;
+        public List<Channel> channels = new ArrayList<>();
+        /** 打开的异常开关（GbFault 的 key） */
+        public List<String> faults = new ArrayList<>();
+    }
+
+    /** 国标通道 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class Channel {
+        public String id;
+        public String name;
+        public int ptzType = 1;
+        public boolean online = true;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

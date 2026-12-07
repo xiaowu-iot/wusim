@@ -100,7 +100,7 @@ export type Device = {
   heartbeatInterval: number
   activeSafety: boolean
   video: boolean
-  protocol: 'jt808' | 'gb32960'
+  protocol: 'jt808' | 'gb32960' | 'gb28181'
   faults: string[]
   faultScale: number
   status: 'idle' | 'connecting' | 'registering' | 'authenticating' | 'online' | 'offline'
@@ -112,6 +112,38 @@ export type Device = {
   lastMsgId: string | null
   lastMsgName: string | null
   lastAt: number
+  gb?: GbSettings
+}
+
+/** 国标设备参数（protocol = gb28181 时有） */
+export type GbSettings = {
+  platformId: string
+  domain: string
+  password: string
+  transport: 'UDP' | 'TCP'
+  expires: number
+  heartbeatTimeouts: number
+  algorithm: 'auto' | 'MD5' | 'SHA-256'
+  gbVersion: '2016' | '2022'
+  versionHeader: string
+  versionValue: string
+  catalogPerPacket: number
+  charset: 'GB2312' | 'UTF-8' | 'GB2312-UTF8'
+  localIp: string
+  videoFile: string
+  positionByChannel: boolean
+  channels: { id: string; name: string; ptzType: number; online: boolean }[]
+  faults: string[]
+}
+
+export const GB_FAULTS = ['wrong-password', 'no-refresh', 'no-keepalive', 'catalog-drop', 'no-stream', 'stream-break', 'wrong-ssrc', 'reject-invite']
+
+export function defaultGb(): GbSettings {
+  return {
+    platformId: '34020000002000000001', domain: '3402000000', password: '12345678', transport: 'UDP', expires: 3600,
+    heartbeatTimeouts: 3, algorithm: 'auto', gbVersion: '2016', versionHeader: 'X-GB-Ver', versionValue: '3.0',
+    catalogPerPacket: 1, charset: 'GB2312', localIp: '', videoFile: '', positionByChannel: false, channels: [], faults: []
+  }
 }
 
 export type FleetStats = { total: number; online: number; upRate: number; downRate: number }
@@ -123,6 +155,7 @@ export type LogEntry = {
   time: number
   phone: string
   dir: 'up' | 'down'
+  protocol?: string
   msgId: string
   name: string
   serial: number
@@ -198,7 +231,7 @@ export type Upd = { stage: string; component?: string; percent?: number; message
 export type Mode = { mode: 'var' | 'random' | 'inc'; min?: number; max?: number; scale?: number; start?: number; step?: number }
 export type Modes = Record<string, Mode>
 export type Favorite = { id: string; name: string; msg: string; head: { version: string; phone?: string; follow?: boolean }; values: Values; modes: Modes }
-export type Settings = { timeZone: string; logToDisk: boolean; logRetentionDays: number; autoCheckUpdate: boolean }
+export type Settings = { timeZone: string; logToDisk: boolean; logRetentionDays: number; autoCheckUpdate: boolean; ffmpegPath?: string }
 
 export type Task = {
   id: string

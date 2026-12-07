@@ -45,6 +45,7 @@ Wusim puts all of that into one desktop app: pick a message and get the packet, 
 - **Auto replies**: platform commands (parameters, queries, photos, upgrades, JT/T 1078 audio/video, attachment upload) are answered like a real terminal, or per command with a failure, no reply, a delay, a custom packet or a disconnect — for testing the platform's error handling.
 - **Log and statistics**: live traffic table (only visible rows are drawn, thousands stay smooth), filters, export; message counts, platform and terminal response times; daily log files.
 - **GB/T 32960**: EV login and realtime data (vehicle, motors, position, cell voltage extremes, alarms), with SOC following driving and charging.
+- **GB/T 28181**: simulated cameras / recorders — digest registration, keepalive, catalog, device info and status, mobile position subscriptions, live PS/RTP streaming (UDP / TCP, built-in test pattern, no ffmpeg needed), PTZ decoding, and 8 faults for testing platform robustness; SIP templates and parsing in the workbench.
 - **A proper desktop app**: installer and portable editions, built-in updates (signature-verified, automatic rollback), Simplified Chinese / English, light / dark; falls back to the browser when WebView2 is missing.
 
 ## Screenshots
@@ -85,9 +86,10 @@ See the [user guide](https://wusim.xiaowuiot.com/guide-en.html) for details.
 | Active safety (Jiangsu standard) | ADAS / DSM alarms (0x64 / 0x65), 0x9208 attachment upload | ✅ |
 | JT/T 1078 | Audio/video signaling, live and playback streaming (H.264) | ✅ |
 | GB/T 32960 | EV login, realtime data, heartbeat | ✅ |
-| GB/T 19056 | Driving recorder (via JT/T 808 pass-through) | v0.2 |
-| HJ 1239 | Heavy-duty diesel remote emission monitoring | v0.2 |
-| JT/T 809 | Subordinate platform simulation | v0.3 |
+| GB/T 28181 | Video devices (IPC / NVR): registration, keepalive, catalog, mobile position, live streaming, PTZ (2016 / 2022) | ✅ |
+| GB/T 19056 | Driving recorder (via JT/T 808 pass-through) | v0.3 |
+| HJ 1239 | Heavy-duty diesel remote emission monitoring | v0.3 |
+| JT/T 809 | Subordinate platform simulation | v0.4 |
 
 Encoding and decoding come from the open-source [iot-protocols](https://github.com/xiaowu-iot/iot-protocols) library — the same implementation the platform side uses.
 
@@ -120,7 +122,7 @@ Headless bulk simulation for load tests and CI: `java -jar wusim-core.jar sim --
 wusim/
 ├── app/                 Desktop: Vue 3 + TypeScript UI; src-tauri/ is the Tauri 2 shell (Rust)
 ├── core/                Java 21 core (Maven multi-module)
-│   ├── wusim-engine/    Simulation engine: JT/T 808 terminal, road driving, faults, active safety, 1078, 32960
+│   ├── wusim-engine/    Simulation engine: JT/T 808 terminal, road driving, faults, active safety, 1078, 32960, 28181
 │   ├── wusim-schema/    Message form definitions, form values ↔ packets
 │   └── wusim-core/      Local HTTP / WebSocket API, devices, log, reply rules, updates, command line
 ├── build/               Packaging, version and smoke-test scripts
@@ -133,8 +135,9 @@ Architecture: the Tauri shell starts the Java core (trimmed JRE; it listens only
 ## Roadmap
 
 - [x] v0.1: packet workbench, devices in bulk, scenarios and scheduled tasks, auto replies, log statistics, GB/T 32960, installer / portable editions with updates
-- [ ] v0.2: GB/T 19056, HJ 1239; draw tracks on a map, import GPX / KML; scenario timeline; JT/T 1078 from local video files; macOS and Linux ARM64
-- [ ] v0.3: JT/T 809 subordinate platform; "simulated platform" mode for terminal makers; command-line runs from project files
+- [x] v0.2: GB/T 28181 video device simulation (registration, keepalive, catalog, mobile position, live streaming, PTZ, faults)
+- [ ] v0.3: GB/T 19056, HJ 1239; draw tracks on a map, import GPX / KML; scenario timeline; JT/T 1078 from local video files; macOS and Linux ARM64
+- [ ] v0.4: JT/T 809 subordinate platform; "simulated platform" mode for terminal makers; command-line runs from project files
 
 ## Contributing
 

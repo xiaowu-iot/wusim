@@ -33,6 +33,8 @@ public final class Prefs {
         public int logRetentionDays = 7;
         /** 启动时自动检查更新 */
         public boolean autoCheckUpdate = true;
+        /** 国标设备推本地视频文件用的 ffmpeg，空用 PATH 里的 */
+        public String ffmpegPath = "";
 
         public ZoneId zone() {
             try {
@@ -94,6 +96,9 @@ public final class Prefs {
         }
         if (req.has("autoCheckUpdate")) {
             s.autoCheckUpdate = req.path("autoCheckUpdate").asBoolean();
+        }
+        if (req.has("ffmpegPath")) {
+            s.ffmpegPath = req.path("ffmpegPath").asText("").trim();
         }
         settings = s;
         write(settingsFile, s);

@@ -33,7 +33,7 @@ public final class Traffic implements EngineListener, AutoCloseable {
         public final String phone;
         /** up 终端 → 平台，down 平台 → 终端 */
         public final String dir;
-        /** jt808 或 gb32960 */
+        /** jt808、gb32960 或 gb28181 */
         public final String protocol;
         public final String msgId;
         public final String name;
@@ -51,6 +51,21 @@ public final class Traffic implements EngineListener, AutoCloseable {
             this.dir = up ? "up" : "down";
             this.wire = wire;
             this.length = wire.length;
+            if (io.github.xiaowuiot.wusim.core.gb.SipText.isSip(wire)) {
+                // GB/T 28181：SIP 文本，消息 ID 是方法名或状态码
+                io.github.xiaowuiot.wusim.core.gb.SipText.Summary s = io.github.xiaowuiot.wusim.core.gb.SipText.summarize(wire);
+                this.protocol = "gb28181";
+                this.msgId = s.msgId();
+                this.name = s.name();
+                this.serial = -1;
+                this.state = "ok";
+                Map<String, Object> m = new LinkedHashMap<>();
+                if (s.cseq() != null) {
+                    m.put("cseq", s.cseq());
+                }
+                this.sum = m;
+                return;
+            }
             if (wire.length >= 25 && wire[0] == 0x23 && wire[1] == 0x23) {
                 // 32960：## 命令 应答 VIN(17) 加密 长度(2) 数据 校验
                 this.protocol = "gb32960";

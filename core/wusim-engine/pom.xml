@@ -32,6 +32,10 @@
             <artifactId>protocol-gb32960</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.github.xiaowuiot</groupId>
+            <artifactId>protocol-gb28181</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
         </dependency>

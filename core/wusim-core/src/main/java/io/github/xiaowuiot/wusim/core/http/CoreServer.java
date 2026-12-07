@@ -75,6 +75,8 @@ public final class CoreServer {
             workbench.zone(s.zone());
             trafficFile.configure(s.logToDisk, s.logRetentionDays);
         });
+        devices.ffmpeg(prefs.settings().ffmpegPath);
+        prefs.onChange(s -> devices.ffmpeg(s.ffmpegPath));
         this.api = new ApiRoutes(opt, this, updates);
     }
 

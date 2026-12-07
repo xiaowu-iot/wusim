@@ -7,6 +7,8 @@ import io.github.xiaowuiot.wusim.engine.config.VersionMode;
 import io.github.xiaowuiot.wusim.engine.fault.Fault;
 import io.github.xiaowuiot.wusim.engine.fault.FaultTiming;
 import io.github.xiaowuiot.wusim.engine.gb32960.EvVehicle;
+import io.github.xiaowuiot.wusim.engine.gb28181.GbConfig;
+import io.github.xiaowuiot.wusim.engine.gb28181.GbDevice;
 import io.github.xiaowuiot.wusim.engine.jt808.ReplyPolicy;
 import io.github.xiaowuiot.wusim.engine.jt808.AuthCodeStore;
 import io.github.xiaowuiot.wusim.engine.jt808.Terminal;
@@ -70,6 +72,7 @@ public final class Fleet implements AutoCloseable {
 
         public static final String JT808 = "jt808";
         public static final String GB32960 = "gb32960";
+        public static final String GB28181 = "gb28181";
 
         public Device {
             faults = faults == null ? Set.of() : Set.copyOf(faults);
@@ -118,6 +121,7 @@ public final class Fleet implements AutoCloseable {
     private static final class Slot {
         volatile Terminal terminal;
         volatile EvVehicle ev;
+        volatile GbDevice gb;
         CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
     }
 
@@ -171,6 +175,30 @@ public final class Fleet implements AutoCloseable {
     }
 
     /**
+     * GB/T 28181 设备上线：已经在跑的先停掉（会注销），再按新参数起一个
+     *
+     * @param ffmpeg 推本地视频文件用的 ffmpeg，null 用 PATH 里的
+     */
+    public CompletableFuture<Void> onlineGb(GbConfig cfg, Duration delay, String ffmpeg) {
+        if (closed) {
+            throw new IllegalStateException("已关闭");
+        }
+        Duration wait = delay == null ? Duration.ZERO : delay;
+        return enqueue(cfg.deviceId(), slot -> {
+            stopSlot(slot);
+            GbDevice d = new GbDevice(cfg, routes.routeFor(cfg.vehicleNo()), bootstrap, vehicleStates, listener, ffmpeg);
+            slot.gb = d;
+            d.start(wait);
+        });
+    }
+
+    /** 正在跑的国标设备 */
+    public Optional<GbDevice> gb(String id) {
+        Slot s = slots.get(id);
+        return Optional.ofNullable(s == null ? null : s.gb);
+    }
+
+    /**
      * 下线：停掉这台终端（会断开连接，不再重连）
      */
     public CompletableFuture<Void> offline(String phone) {
@@ -199,7 +227,7 @@ public final class Fleet implements AutoCloseable {
     /** 这台设备在跑（808 终端或 32960 车辆） */
     public boolean running(String phone) {
         Slot s = slots.get(phone);
-        return s != null && (s.terminal != null || s.ev != null);
+        return s != null && (s.terminal != null || s.ev != null || s.gb != null);
     }
 
     /** 换应答规则，在跑的终端马上生效 */
@@ -218,6 +246,10 @@ public final class Fleet implements AutoCloseable {
      * @return 不在线时 false
      */
     public boolean sendWire(String phone, byte[] frame) {
+        Optional<GbDevice> gb = gb(phone);
+        if (gb.isPresent()) {
+            return gb.get().sendRaw(frame);
+        }
         return terminal(phone).map(t -> t.sendWire(frame)).orElse(false);
     }
 
@@ -255,6 +287,16 @@ public final class Fleet implements AutoCloseable {
     private static void stopSlot(Slot slot) {
         stopAndWait(slot.terminal);
         slot.terminal = null;
+        GbDevice gb = slot.gb;
+        if (gb != null) {
+            gb.stop();
+            try {
+                gb.join(STOP_WAIT);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            slot.gb = null;
+        }
         EvVehicle ev = slot.ev;
         if (ev != null) {
             ev.stop();
@@ -290,6 +332,10 @@ public final class Fleet implements AutoCloseable {
             EvVehicle ev = s.ev;
             if (ev != null) {
                 ev.stop();
+            }
+            GbDevice gb = s.gb;
+            if (gb != null) {
+                gb.stop();
             }
         });
         for (Slot s : slots.values()) {
