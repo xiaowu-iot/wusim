@@ -147,6 +147,22 @@ wusim/
 
 [iot-protocols](https://github.com/xiaowu-iot/iot-protocols) · [Tauri](https://tauri.app) · [Vue](https://vuejs.org) · [vue-i18n](https://vue-i18n.intlify.dev) · [Netty](https://netty.io) · [Jackson](https://github.com/FasterXML/jackson)
 
+## 支持项目
+
+如果 wusim 对你有帮助，欢迎点个 ⭐ Star，或者推荐给身边做车辆平台、调试终端的朋友，这是对项目最大的支持。
+
+遇到问题、有好的想法，欢迎提 Issue，每条都会看。
+
+如果你愿意，也可以请作者喝杯咖啡，所有支持都会用在项目的持续维护上。谢谢！
+
+<p>
+  <img src="docs/images/sponsor-wechat.png" alt="微信" width="180">
+  &nbsp;&nbsp;
+  <img src="docs/images/sponsor-alipay.png" alt="支付宝" width="180">
+</p>
+
+付款时请核对收款方为「小物学长」，收款码以本仓库（GitHub xiaowu-iot/wusim、Gitee 官方仓库）为准，其他地方的复制品与本项目无关。
+
 ## 许可证
 
 [Apache License 2.0](LICENSE) © 小物学长

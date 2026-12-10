@@ -147,6 +147,22 @@ Architecture: the Tauri shell starts the Java core (trimmed JRE; it listens only
 
 [iot-protocols](https://github.com/xiaowu-iot/iot-protocols) · [Tauri](https://tauri.app) · [Vue](https://vuejs.org) · [vue-i18n](https://vue-i18n.intlify.dev) · [Netty](https://netty.io) · [Jackson](https://github.com/FasterXML/jackson)
 
+## Support
+
+If wusim helps you, please give it a ⭐ Star or share it with others working on vehicle platforms. That means a lot.
+
+Questions and ideas are always welcome in Issues.
+
+If you'd like to, you can also buy the author a coffee. Every bit goes into keeping the project maintained. Thank you!
+
+<p>
+  <img src="docs/images/sponsor-wechat.png" alt="WeChat Pay" width="180">
+  &nbsp;&nbsp;
+  <img src="docs/images/sponsor-alipay.png" alt="Alipay" width="180">
+</p>
+
+Please make sure the payee shows as "小物学长". Only the QR codes in this official repository are valid.
+
 ## License
 
 [Apache License 2.0](LICENSE) © 小物学长
