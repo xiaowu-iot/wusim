@@ -163,6 +163,16 @@ wusim/
 
 付款时请核对收款方为「小物学长」，收款码以本仓库（GitHub xiaowu-iot/wusim、Gitee 官方仓库）为准，其他地方的复制品与本项目无关。
 
+打赏后如果想出现在致谢名单里，可以提个 Issue 或在公众号私信告诉我你想展示的昵称（可以附 GitHub 主页）。
+
+### 致谢
+
+| 昵称 | 时间 |
+|---|---|
+| 暂无，欢迎成为第一位 | — |
+
+[查看全部致谢名单](https://github.com/xiaowu-iot/.github/blob/main/SPONSORS.md)
+
 ## 许可证
 
 [Apache License 2.0](LICENSE) © 小物学长
