@@ -112,6 +112,10 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--ink-3);f
 .foot .brand img{width:24px;height:24px}
 .foot .links{margin-left:auto;display:flex;gap:20px}
 .foot .links a{color:var(--ink-2)}
+.qq{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:3px 12px 3px 4px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
+.qq:hover{border-color:#12B7F5;color:var(--ink)}
+.qq b{background:#12B7F5;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;line-height:18px}
+.qq span{font-family:"JetBrains Mono","Cascadia Code",Consolas,monospace}
 
 @media (max-width:900px){
   .hero{grid-template-columns:1fr;padding-top:48px}
@@ -243,6 +247,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--ink-3);f
   <div class="wrap foot">
     <a class="brand" href="#"><img src="logo.svg" alt="Wusim"> <span data-i18n="footBrand">小物学长</span></a>
     <span>© 2026 Wusim · Apache-2.0</span>
+    <button type="button" class="qq" id="qqCopy" data-i18n-title="qqTip" title="点击复制 QQ 号"><b>QQ</b><span>177183719</span></button>
     <div class="links">
       <a href="https://learn.xiaowuiot.com" data-i18n="footLearn">学习站</a>
       <a href="https://github.com/xiaowu-iot/iot-protocols">iot-protocols</a>
@@ -306,7 +311,7 @@ const I18N = {
     o1t:'开源免费', o1d:'Apache-2.0 许可证，个人和商业项目都可以用，欢迎提 Issue 和 PR。',
     o2t:'多语言', o2d:'首版支持简体中文和英文，协议字段名也跟着切换，更多语言欢迎贡献。',
     o3t:'离线可用', o3d:'不需要账号、不连云端，内网和客户现场照样用，数据都在本机。',
-    footBrand:'小物学长', footLearn:'学习站', docTitle:'Wusim · 车辆设备模拟器'
+    footBrand:'小物学长', footLearn:'学习站', qqTip:'点击复制 QQ 号', qqCopied:'已复制', docTitle:'Wusim · 车辆设备模拟器'
   },
   en: {
     brandSub:'by 小物学长', navFeatures:'Features', navProtocols:'Protocols', navDownload:'Download', navGuide:'Guide', dInstaller:'Installer', dPortable:'Portable',
@@ -339,7 +344,7 @@ const I18N = {
     o1t:'Free and open source', o1d:'Apache-2.0 licensed, fine for personal and commercial use. Issues and PRs are welcome.',
     o2t:'Multilingual', o2d:'Simplified Chinese and English from day one, protocol field names included. More languages welcome.',
     o3t:'Works offline', o3d:'No account, no cloud. Works on intranets and customer sites; your data stays on your machine.',
-    footBrand:'小物学长', footLearn:'Learning site', docTitle:'Wusim · Vehicle device simulator'
+    footBrand:'小物学长', footLearn:'Learning site', qqTip:'Click to copy the QQ number', qqCopied:'Copied', docTitle:'Wusim · Vehicle device simulator'
   }
 };
 
@@ -368,6 +373,7 @@ function setLang(lang) {
   document.title = d.docTitle;
   document.querySelectorAll('[data-i18n]').forEach(e => { const v = d[e.dataset.i18n]; if (v != null) e.textContent = v; });
   document.querySelectorAll('[data-i18n-html]').forEach(e => { const v = d[e.dataset.i18nHtml]; if (v != null) e.innerHTML = v; });
+  document.querySelectorAll('[data-i18n-title]').forEach(e => { const v = d[e.dataset.i18nTitle]; if (v != null) e.title = v; });
   document.querySelectorAll('[data-f]').forEach(e => { e.textContent = d[e.dataset.f] || e.dataset.f; });
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   try { localStorage.setItem('wusim-lang', lang); } catch (e) {}
@@ -375,6 +381,16 @@ function setLang(lang) {
   renderDownloads();
 }
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+// 页脚 QQ：点击复制号码
+document.getElementById('qqCopy').addEventListener('click', e => {
+  const num = e.currentTarget.querySelector('span');
+  const done = () => {
+    num.textContent = I18N[document.documentElement.lang === 'en' ? 'en' : 'zh-CN'].qqCopied;
+    setTimeout(() => { num.textContent = '177183719'; }, 1500);
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText('177183719').then(done, () => {});
+});
 let saved = null;
 try { saved = localStorage.getItem('wusim-lang'); } catch (e) {}
 setLang(saved || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en'));

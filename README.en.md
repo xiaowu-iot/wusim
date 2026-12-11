@@ -14,6 +14,7 @@
   <a href="https://github.com/xiaowu-iot/wusim/releases"><img src="https://img.shields.io/github/downloads/xiaowu-iot/wusim/total?color=0B6E57" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0B6E57" alt="Platform">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/xiaowu-iot/wusim?color=0B6E57" alt="License"></a>
+  <a href="#contact"><img src="https://img.shields.io/badge/QQ-177183719-12B7F5?logo=tencentqq&logoColor=white" alt="QQ 177183719"></a>
 </p>
 
 <p align="center">
@@ -163,7 +164,7 @@ If you'd like to, you can also buy the author a coffee. Every bit goes into keep
 
 Please make sure the payee shows as "小物学长". Only the QR codes in this official repository are valid.
 
-Names are shown as they appear in the payment record (masked). If you'd like a different name or a link to your GitHub profile, open an issue.
+Names are shown as they appear in the payment record (masked). If you'd like a different name or a link to your GitHub profile, open an issue or message me on QQ (177183719).
 
 ### Thanks
 
@@ -176,6 +177,14 @@ Names are shown as they appear in the payment record (masked). If you'd like a d
 ## License
 
 [Apache License 2.0](LICENSE) © 小物学长
+
+## Contact
+
+Author: 小物学长
+
+- **QQ**: 177183719
+- **Email**: 177183719@qq.com
+- Questions and feature requests are welcome as [issues](https://github.com/xiaowu-iot/wusim/issues)
 
 ---
 

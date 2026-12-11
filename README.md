@@ -14,6 +14,7 @@
   <a href="https://github.com/xiaowu-iot/wusim/releases"><img src="https://img.shields.io/github/downloads/xiaowu-iot/wusim/total?color=0B6E57" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0B6E57" alt="Platform">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/xiaowu-iot/wusim?color=0B6E57" alt="License"></a>
+  <a href="#联系作者"><img src="https://img.shields.io/badge/QQ-177183719-12B7F5?logo=tencentqq&logoColor=white" alt="QQ 177183719"></a>
 </p>
 
 <p align="center">
@@ -163,7 +164,7 @@ wusim/
 
 付款时请核对收款方为「小物学长」，收款码以本仓库（GitHub xiaowu-iot/wusim、Gitee 官方仓库）为准，其他地方的复制品与本项目无关。
 
-名单按付款记录显示的昵称列出（已打码）；想换成别的昵称或附上 GitHub 主页，可以提个 Issue 或在公众号私信告诉我。
+名单按付款记录显示的昵称列出（已打码）；想换成别的昵称或附上 GitHub 主页，可以提个 Issue、加 QQ 177183719，或在公众号私信告诉我。
 
 ### 致谢
 
@@ -176,6 +177,14 @@ wusim/
 ## 许可证
 
 [Apache License 2.0](LICENSE) © 小物学长
+
+## 联系作者
+
+作者：小物学长
+
+- **QQ**：177183719
+- **邮箱**：177183719@qq.com
+- 使用问题、功能建议欢迎提 [Issue](https://github.com/xiaowu-iot/wusim/issues)；设备接入、协议对接的系统讲解见[学习站](https://learn.xiaowuiot.com)
 
 ---
 
